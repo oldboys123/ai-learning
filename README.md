@@ -2,6 +2,8 @@
 
 一个基于微服务架构的现代化酒店管理系统，采用 Vue3 + Spring Boot 技术栈开发。
 
+> 本项目托管在 [oldboys123/ai-learning](https://github.com/oldboys123/ai-learning) 仓库，由霞儿AI 管理。
+
 ## 📋 项目概述
 
 ### 技术架构
@@ -128,32 +130,6 @@ PATCH  /api/rooms/{id}/status   # 更新房间状态
 GET    /api/rooms/status/overview # 房态概览
 ```
 
-### 订单服务 (Order Service)
-
-```
-GET    /api/orders              # 获取订单列表
-GET    /api/orders/{id}         # 获取订单详情
-POST   /api/orders              # 创建订单
-PUT    /api/orders/{id}         # 更新订单
-DELETE /api/orders/{id}         # 删除订单
-POST   /api/orders/{id}/cancel  # 取消订单
-POST   /api/orders/{id}/check-in   # 办理入住
-POST   /api/orders/{id}/check-out  # 办理退房
-GET    /api/orders/statistics   # 订单统计
-```
-
-### 客户服务 (Customer Service)
-
-```
-GET    /api/customers           # 获取客户列表
-GET    /api/customers/{id}      # 获取客户详情
-POST   /api/customers           # 创建客户
-PUT    /api/customers/{id}      # 更新客户
-DELETE /api/customers/{id}      # 删除客户
-GET    /api/customers/statistics # 客户统计
-GET    /api/customers/by-phone  # 根据手机号查询
-```
-
 ## 🏗️ 项目结构
 
 ```
@@ -188,81 +164,13 @@ GET    /api/customers/by-phone  # 根据手机号查询
 
 ## ✨ 核心功能
 
-### 1. 房态管理
-- 实时房态展示（房态图、列表视图）
-- 房间状态管理（空闲、入住、脏房、维修）
-- 房型管理、楼层管理
-
-### 2. 订单管理
-- 订单创建、修改、取消
-- 入住/退房办理
-- 订单状态流转追踪
-- 订单统计报表
-
-### 3. 客户管理
-- 客户信息维护
-- 会员等级管理
-- 客户消费历史
-- 客户画像分析
-
-### 4. 员工管理
-- 员工信息管理
-- 排班管理
-- 权限分配
-
-### 5. 财务管理
-- 收入/支出记录
-- 财务报表生成
-- 财务统计分析
-
-### 6. 系统管理
-- 用户管理
-- 角色权限管理
-- 系统配置
-
-## 🔧 开发规范
-
-### 前端规范
-- 使用 TypeScript 进行类型检查
-- 组件使用 Composition API
-- 使用 Pinia 进行状态管理
-- API 请求统一封装
-
-### 后端规范
-- RESTful API 设计
-- 统一响应格式
-- 参数校验
-- 异常处理
-
-## 📝 更新日志
-
-### v1.0.0 (2025-01-30)
-- ✅ 完成基础微服务架构搭建
-- ✅ 实现认证授权服务（JWT）
-- ✅ 实现房间管理服务
-- ✅ 实现订单管理服务
-- ✅ 实现客户管理服务
-- ✅ 实现员工管理服务
-- ✅ 完成前端界面开发
-- ✅ 数据库设计与初始化
-
-## 🤝 贡献指南
-
-1. Fork 项目
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送分支 (`git push origin feature/AmazingFeature`)
-5. 创建 Pull Request
-
-## 📄 许可证
-
-[MIT](LICENSE)
-
-## 📞 联系方式
-
-- 项目地址: https://github.com/yourusername/hotel-management-system
-- 问题反馈: https://github.com/yourusername/hotel-management-system/issues
+- 房态管理
+- 订单管理
+- 客户管理
+- 员工管理
+- 财务管理
+- 系统管理
 
 ---
 
-⭐ 如果这个项目对您有帮助，请给它一个 Star！
+⭐ 由 [霞儿AI](https://github.com/oldboys123/ai-learning) 管理
