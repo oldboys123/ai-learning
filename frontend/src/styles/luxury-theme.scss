@@ -1,0 +1,1193 @@
+// ============================================
+// 五星级豪华酒店主题 - Luxury Hotel Theme
+// 灵感来源：丽思卡尔顿、四季酒店
+// ============================================
+
+// ============================================
+// 核心颜色变量
+// ============================================
+:root {
+  // 主色调 - 金色系（丽思卡尔顿风格）
+  --luxury-gold: #d4af37;
+  --luxury-gold-light: #e8c560;
+  --luxury-gold-dark: #b8942d;
+  --amber-gold: #f59e0b;
+  --amber-gold-light: #fbbf24;
+  --amber-gold-dark: #d97706;
+  
+  // 深色系
+  --deep-blue: #1a365d;
+  --deep-blue-light: #2d4a7c;
+  --deep-blue-dark: #0f2442;
+  --dark-primary: #1a1a1a;
+  --dark-secondary: #2d2d2d;
+  --dark-tertiary: #404040;
+  
+  // 背景色 - 温暖米白
+  --cream-bg: #faf9f6;
+  --cream-light: #ffffff;
+  --cream-dark: #f5f4f0;
+  
+  // 文字颜色
+  --text-dark: #2d2d2d;
+  --text-medium: #4a4a4a;
+  --text-light: #6b7280;
+  --text-lighter: #9ca3af;
+  --text-white: #ffffff;
+  
+  // 功能色
+  --success-color: #10b981;
+  --success-light: #34d399;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --info-color: #3b82f6;
+  
+  // 房间状态色
+  --room-vacant: #10b981;
+  --room-occupied: #3b82f6;
+  --room-dirty: #f59e0b;
+  --room-maintenance: #ef4444;
+  
+  // 订单状态色
+  --order-pending: #9ca3af;
+  --order-confirmed: #3b82f6;
+  --order-checked-in: #10b981;
+  --order-checked-out: #6b7280;
+  --order-cancelled: #ef4444;
+  
+  // 布局尺寸
+  --sidebar-width: 280px;
+  --sidebar-collapsed-width: 80px;
+  --header-height: 72px;
+  
+  // 阴影系统
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12);
+  --shadow-gold: 0 6px 24px rgba(212, 175, 55, 0.4);
+  --shadow-gold-hover: 0 12px 32px rgba(212, 175, 55, 0.5);
+  
+  // 圆角
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+  
+  // 过渡
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s ease;
+}
+
+// ============================================
+// 字体配置
+// ============================================
+:root {
+  --font-title: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
+  --font-subtitle: 'Playfair Display', 'Noto Serif SC', serif;
+  --font-body: 'Lato', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', monospace;
+}
+
+// ============================================
+// 渐变色定义
+// ============================================
+:root {
+  --gradient-gold: linear-gradient #d4af(135deg,37 0%, #f59e0b 100%);
+  --gradient-gold-soft: linear-gradient(135deg, #e8c560 0%, #fbbf24 100%);
+  --gradient-dark: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  --gradient-dark-elevated: linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
+  --gradient-cream: linear-gradient(180deg, #faf9f6 0%, #f5f4f0 100%);
+  --gradient-premium: linear-gradient(135deg, #1a365d 0%, #d4af37 100%);
+}
+
+// ============================================
+// 全局基础样式
+// ============================================
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--text-dark);
+  background-color: var(--cream-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+}
+
+// ============================================
+// 滚动条美化
+// ============================================
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cream-dark);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--luxury-gold) 0%, var(--amber-gold) 100%);
+  border-radius: 4px;
+  
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+// ============================================
+// 页面标题样式
+// ============================================
+.page-title {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--dark-primary);
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.page-subtitle {
+  font-family: var(--font-subtitle);
+  font-size: 16px;
+  color: var(--text-light);
+  font-style: italic;
+  margin-bottom: 32px;
+}
+
+// ============================================
+// 金色渐变按钮
+// ============================================
+.btn-luxury {
+  background: var(--gradient-gold);
+  color: white;
+  border: 2px solid var(--luxury-gold);
+  border-radius: var(--radius-md);
+  padding: 14px 36px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  
+  &:hover {
+    background: linear-gradient(135deg, var(--luxury-gold-dark) 0%, var(--amber-gold-dark) 100%);
+    border-color: var(--luxury-gold-dark);
+    box-shadow: var(--shadow-gold-hover);
+    transform: translateY(-3px);
+  }
+  
+  &:active {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-gold);
+  }
+  
+  &.btn-outline {
+    background: transparent;
+    color: var(--luxury-gold);
+    
+    &:hover {
+      background: var(--gradient-gold);
+      color: white;
+    }
+  }
+  
+  &.btn-lg {
+    padding: 18px 48px;
+    font-size: 16px;
+  }
+  
+  &.btn-sm {
+    padding: 10px 24px;
+    font-size: 12px;
+  }
+}
+
+// ============================================
+// 奢华统计卡片
+// ============================================
+.stat-card-luxury {
+  background: var(--gradient-dark);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-normal);
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-gold);
+  }
+  
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--luxury-gold), var(--amber-gold));
+  }
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-xl);
+    border-color: rgba(212, 175, 55, 0.5);
+  }
+  
+  .stat-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-md);
+    background: rgba(212, 175, 55, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    
+    .el-icon {
+      font-size: 32px;
+      color: var(--luxury-gold);
+    }
+  }
+  
+  .stat-value {
+    font-family: var(--font-title);
+    font-size: 48px;
+    font-weight: 600;
+    background: linear-gradient(90deg, var(--luxury-gold), var(--amber-gold-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+  
+  .stat-label {
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  
+  .stat-trend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 14px;
+    
+    &.up {
+      color: var(--success-light);
+    }
+    
+    &.down {
+      color: var(--danger-color);
+    }
+  }
+}
+
+// ============================================
+// 金色边框分隔线
+// ============================================
+.divider-gold {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--luxury-gold), transparent);
+  margin: 32px 0;
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: var(--luxury-gold);
+    border-radius: 50%;
+  }
+}
+
+.divider-gold-simple {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--luxury-gold), transparent);
+  margin: 24px 0;
+}
+
+// ============================================
+// 奢华房间卡片
+// ============================================
+.room-card-luxury {
+  background: white;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  transition: all var(--transition-normal);
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-gold);
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+  }
+  
+  &:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-xl);
+    border-color: rgba(212, 175, 55, 0.4);
+    
+    &::before {
+      opacity: 1;
+    }
+  }
+  
+  .room-image {
+    position: relative;
+    overflow: hidden;
+    
+    img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      transition: transform var(--transition-slow);
+    }
+    
+    &:hover img {
+      transform: scale(1.05);
+    }
+    
+    .room-badge {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--gradient-gold);
+      color: white;
+      padding: 8px 20px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: var(--shadow-md);
+    }
+    
+    .room-status-indicator {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 8px 16px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+      
+      .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        
+        &.vacant { background: var(--room-vacant); }
+        &.occupied { background: var(--room-occupied); }
+        &.dirty { background: var(--room-dirty); }
+        &.maintenance { background: var(--room-maintenance); }
+      }
+    }
+  }
+  
+  .room-info {
+    padding: 28px;
+    
+    h3 {
+      font-family: var(--font-title);
+      font-size: 24px;
+      color: var(--dark-primary);
+      margin-bottom: 12px;
+      letter-spacing: 0.03em;
+    }
+    
+    .room-description {
+      color: var(--text-light);
+      font-size: 14px;
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+    
+    .room-amenities {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      
+      .amenity {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-medium);
+        background: var(--cream-bg);
+        padding: 6px 12px;
+        border-radius: var(--radius-full);
+      }
+    }
+    
+    .room-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 20px;
+      border-top: 1px solid var(--cream-dark);
+      
+      .room-price {
+        font-family: var(--font-title);
+        font-size: 28px;
+        color: var(--luxury-gold);
+        font-weight: 600;
+        
+        span {
+          font-size: 14px;
+          color: var(--text-light);
+          font-weight: 400;
+        }
+      }
+      
+      .room-action {
+        background: var(--gradient-gold);
+        color: white;
+        border: none;
+        padding: 12px 28px;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all var(--transition-normal);
+        font-family: var(--font-body);
+        
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--shadow-gold);
+        }
+      }
+    }
+  }
+}
+
+// ============================================
+// 金色边框表格
+// ============================================
+.table-luxury {
+  background: white;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  
+  .el-table__header-wrapper {
+    th {
+      background: var(--gradient-dark);
+      color: var(--luxury-gold);
+      font-family: var(--font-title);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 20px 24px;
+      font-size: 14px;
+      border-bottom: none !important;
+    }
+  }
+  
+  .el-table__row {
+    transition: all var(--transition-fast);
+    
+    &:hover > td {
+      background: rgba(212, 175, 55, 0.05) !important;
+    }
+  }
+  
+  td {
+    border-bottom: 1px solid var(--cream-dark) !important;
+    padding: 20px 24px;
+    font-size: 14px;
+  }
+  
+  .el-table__body-wrapper {
+    tr:hover > td {
+      background: rgba(212, 175, 55, 0.05);
+    }
+  }
+}
+
+// ============================================
+// 奢华侧边栏
+// ============================================
+.sidebar-luxury {
+  background: var(--gradient-dark-elevated);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  
+  .logo {
+    font-family: var(--font-title);
+    font-size: 28px;
+    color: var(--luxury-gold);
+    letter-spacing: 0.15em;
+    padding: 32px 28px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--gradient-gold);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    
+    .logo-text {
+      font-weight: 600;
+    }
+  }
+  
+  .sidebar-menu {
+    flex: 1;
+    padding: 24px 0;
+    overflow-y: auto;
+    
+    .el-menu {
+      background: transparent;
+      border-right: none;
+    }
+    
+    .el-menu-item,
+    .el-sub-menu__title {
+      color: rgba(255, 255, 255, 0.7);
+      transition: all var(--transition-normal);
+      padding: 18px 28px !important;
+      height: auto;
+      line-height: 1.5;
+      
+      &:hover {
+        background: rgba(212, 175, 55, 0.1) !important;
+        color: var(--luxury-gold);
+        
+        .el-icon {
+          color: var(--luxury-gold);
+        }
+      }
+      
+      .el-icon {
+        font-size: 20px;
+        margin-right: 16px;
+        transition: color var(--transition-normal);
+      }
+    }
+    
+    .el-menu-item {
+      border-left: 3px solid transparent;
+      
+      &:hover {
+        border-left-color: var(--luxury-gold);
+      }
+      
+      &.is-active {
+        background: rgba(212, 175, 55, 0.15) !important;
+        color: var(--luxury-gold) !important;
+        border-left-color: var(--luxury-gold);
+        
+        .el-icon {
+          color: var(--luxury-gold);
+        }
+      }
+    }
+    
+    .el-sub-menu {
+      .el-sub-menu__title {
+        border-left: 3px solid transparent;
+      }
+      
+      &.is-active {
+        .el-sub-menu__title {
+          background: rgba(212, 175, 55, 0.15) !important;
+          color: var(--luxury-gold) !important;
+          border-left-color: var(--luxury-gold);
+        }
+      }
+    }
+    
+    .el-sub-menu__title {
+      .el-sub-menu__icon-arrow {
+        color: rgba(255, 255, 255, 0.5);
+      }
+    }
+  }
+  
+  .sidebar-footer {
+    padding: 24px;
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+    
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      
+      .user-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 2px solid var(--luxury-gold);
+        overflow: hidden;
+        
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+      }
+      
+      .user-info {
+        .user-name {
+          color: white;
+          font-weight: 600;
+          font-size: 15px;
+        }
+        
+        .user-role {
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 12px;
+          margin-top: 4px;
+        }
+      }
+    }
+  }
+}
+
+// ============================================
+// 奢华头部
+// ============================================
+.header-luxury {
+  background: white;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-gold);
+  }
+  
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    
+    .collapse-btn {
+      font-size: 24px;
+      color: var(--text-medium);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      
+      &:hover {
+        color: var(--luxury-gold);
+        background: var(--cream-bg);
+      }
+    }
+    
+    .breadcrumb {
+      .el-breadcrumb__inner {
+        color: var(--text-light);
+        
+        &.is-link:hover {
+          color: var(--luxury-gold);
+        }
+      }
+      
+      .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+        color: var(--text-dark);
+        font-weight: 500;
+      }
+    }
+  }
+  
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    
+    .header-action {
+      font-size: 20px;
+      color: var(--text-medium);
+      cursor: pointer;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition-fast);
+      position: relative;
+      
+      &:hover {
+        color: var(--luxury-gold);
+        background: var(--cream-bg);
+      }
+      
+      .notification-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: var(--danger-color);
+        color: white;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: var(--radius-full);
+        font-weight: 600;
+      }
+    }
+    
+    .user-dropdown {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+      
+      &:hover {
+        background: var(--cream-bg);
+      }
+      
+      .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--luxury-gold);
+        overflow: hidden;
+        
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+      }
+      
+      .user-details {
+        .user-name {
+          font-weight: 600;
+          color: var(--text-dark);
+          font-size: 14px;
+        }
+        
+        .user-role {
+          font-size: 12px;
+          color: var(--text-light);
+        }
+      }
+      
+      .dropdown-icon {
+        color: var(--text-light);
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+// ============================================
+// 奢华内容区域
+// ============================================
+.main-content-luxury {
+  background: var(--cream-bg);
+  padding: 32px;
+  min-height: calc(100vh - var(--header-height));
+  
+  .content-header {
+    margin-bottom: 32px;
+    
+    .page-title {
+      font-family: var(--font-title);
+      font-size: 36px;
+      font-weight: 600;
+      color: var(--dark-primary);
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    
+    .page-subtitle {
+      font-family: var(--font-subtitle);
+      font-size: 16px;
+      color: var(--text-light);
+      font-style: italic;
+    }
+  }
+}
+
+// ============================================
+// 搜索表单奢华版
+// ============================================
+.search-form-luxury {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 32px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  
+  .el-form-item {
+    margin-bottom: 0;
+  }
+  
+  .el-form-item__label {
+    color: var(--text-medium);
+    font-weight: 500;
+  }
+  
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-date-editor .el-input__wrapper {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    transition: all var(--transition-fast);
+    background: var(--cream-bg);
+    
+    &:hover,
+    &:focus-within {
+      box-shadow: 0 0 0 1px var(--luxury-gold);
+    }
+    
+    &.is-focus {
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+    }
+  }
+  
+  .search-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: flex-end;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--cream-dark);
+  }
+}
+
+// ============================================
+// 状态标签奢华版
+// ============================================
+.status-tag-luxury {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all var(--transition-fast);
+  
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  
+  &.vacant,
+  &.available {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    
+    .status-dot { background: #10b981; }
+  }
+  
+  &.occupied {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    
+    .status-dot { background: #3b82f6; }
+  }
+  
+  &.dirty {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    
+    .status-dot { background: #f59e0b; }
+  }
+  
+  &.maintenance {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    
+    .status-dot { background: #ef4444; }
+  }
+  
+  &.pending {
+    background: rgba(156, 163, 175, 0.1);
+    color: #6b7280;
+    border: 1px solid rgba(156, 163, 175, 0.3);
+    
+    .status-dot { background: #9ca3af; }
+  }
+  
+  &.confirmed {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    
+    .status-dot { background: #3b82f6; }
+  }
+  
+  &.checked-in {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    
+    .status-dot { background: #10b981; }
+  }
+  
+  &.checked-out {
+    background: rgba(107, 114, 128, 0.1);
+    color: #6b7280;
+    border: 1px solid rgba(107, 114, 128, 0.3);
+    
+    .status-dot { background: #6b7280; }
+  }
+  
+  &.cancelled {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    
+    .status-dot { background: #ef4444; }
+  }
+}
+
+// ============================================
+// 对话框奢华版
+// ============================================
+.dialog-luxury {
+  .el-dialog {
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-xl);
+  }
+  
+  .el-dialog__header {
+    padding: 28px 32px;
+    background: var(--gradient-dark);
+    margin-right: 0;
+    
+    .el-dialog__title {
+      color: var(--luxury-gold);
+      font-family: var(--font-title);
+      font-size: 22px;
+      font-weight: 600;
+    }
+    
+    .el-dialog__headerbtn {
+      .el-dialog__close {
+        color: rgba(255, 255, 255, 0.7);
+        
+        &:hover {
+          color: var(--luxury-gold);
+        }
+      }
+    }
+  }
+  
+  .el-dialog__body {
+    padding: 32px;
+  }
+  
+  .el-dialog__footer {
+    padding: 24px 32px;
+    border-top: 1px solid var(--cream-dark);
+    background: var(--cream-bg);
+  }
+}
+
+// ============================================
+// 分页奢华版
+// ============================================
+.pagination-luxury {
+  .el-pagination {
+    .el-pager li {
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+      font-weight: 500;
+      
+      &:hover {
+        color: var(--luxury-gold);
+        background: rgba(212, 175, 55, 0.1);
+      }
+      
+      &.is-active {
+        background: var(--gradient-gold);
+        color: white;
+        font-weight: 600;
+      }
+    }
+    
+    .btn-prev,
+    .btn-next {
+      border-radius: var(--radius-md);
+      
+      &:hover {
+        color: var(--luxury-gold);
+      }
+    }
+    
+    .el-pagination__total {
+      color: var(--text-light);
+    }
+    
+    .el-pagination__jump {
+      color: var(--text-medium);
+    }
+  }
+}
+
+// ============================================
+// 卡片网格布局
+// ============================================
+.card-grid {
+  display: grid;
+  gap: 28px;
+  
+  &.grid-2 { grid-template-columns: repeat(2, 1fr); }
+  &.grid-3 { grid-template-columns: repeat(3, 1fr); }
+  &.grid-4 { grid-template-columns: repeat(4, 1fr); }
+  
+  @media (max-width: 1200px) {
+    &.grid-4 { grid-template-columns: repeat(3, 1fr); }
+  }
+  
+  @media (max-width: 992px) {
+    &.grid-3, &.grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  
+  @media (max-width: 768px) {
+    &.grid-2, &.grid-3, &.grid-4 { grid-template-columns: 1fr; }
+  }
+}
+
+// ============================================
+// 动画效果
+// ============================================
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-gold {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(212, 175, 55, 0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.2), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+// ============================================
+// 响应式工具类
+// ============================================
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 100%;
+    --header-height: 64px;
+  }
+  
+  .page-title {
+    font-size: 28px;
+  }
+  
+  .stat-card-luxury {
+    padding: 24px;
+    
+    .stat-value {
+      font-size: 36px;
+    }
+  }
+  
+  .room-card-luxury .room-info {
+    padding: 20px;
+    
+    h3 {
+      font-size: 20px;
+    }
+  }
+}

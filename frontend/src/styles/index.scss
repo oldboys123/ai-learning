@@ -1,0 +1,879 @@
+@use './variables.scss' as *;
+
+// ============================================
+// 酒店管理系统 - 五星级奢华风格
+// 丽思卡尔顿、四季酒店设计理念
+// ============================================
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-elegant);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.8;
+  color: var(--text-dark);
+  background-color: var(--bg-cream);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// ============================================
+// CSS变量定义 - 五星级奢华配色方案
+// ============================================
+:root {
+  // 主色调 - 深蓝 + 深黑
+  --primary-dark: #1a1a1a;
+  --primary-blue: #1a365d;
+  --primary-blue-light: #2d4a7c;
+  
+  // 强调色 - 金色 #d4af37
+  --accent-gold: #d4af37;
+  --accent-gold-light: #f4d03f;
+  --accent-amber: #f59e0b;
+  --accent-amber-light: #fbbf24;
+  
+  // 功能色
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --info-color: #3b82f6;
+  
+  // 中性色
+  --text-dark: #2d2d2d;
+  --text-light: #6b7280;
+  --text-muted: #9ca3af;
+  
+  // 背景色 - 米白
+  --bg-cream: #faf9f6;
+  --bg-white: #ffffff;
+  --bg-light: #f8f9fa;
+  
+  // 侧边栏背景
+  --sidebar-bg: linear-gradient(180deg, #1a1a1a 0%, #2d2d2d 100%);
+  
+  // 边框和阴影
+  --border-color: rgba(212, 175, 55, 0.2);
+  --border-gold: 1px solid rgba(212, 175, 55, 0.3);
+  --border-radius: 12px;
+  --border-radius-sm: 8px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 24px;
+  
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.12);
+  --shadow-gold: 0 8px 30px rgba(212, 175, 55, 0.2);
+  --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.15);
+  
+  // 渐变色
+  --gradient-gold: linear-gradient(135deg, #d4af37 0%, #f59e0b 50%, #fbbf24 100%);
+  --gradient-gold-soft: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  --gradient-dark: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  --gradient-blue: linear-gradient(135deg, #1a365d 0%, #2d4a7c 100%);
+  --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --gradient-danger: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  
+  // 过渡动画
+  --transition-fast: all 0.2s ease;
+  --transition-normal: all 0.3s ease;
+  --transition-slow: all 0.5s ease;
+  
+  // 字体
+  --font-luxury: 'Playfair Display', 'Noto Serif SC', serif;
+  --font-elegant: 'Lato', 'Noto Sans SC', sans-serif;
+}
+
+// ============================================
+// 奢华字体类
+// ============================================
+.font-luxury {
+  font-family: var(--font-luxury);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.font-elegant {
+  font-family: var(--font-elegant);
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+// ============================================
+// 滚动条美化
+// ============================================
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-cream);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.4);
+  border-radius: 4px;
+  
+  &:hover {
+    background: var(--accent-gold);
+  }
+}
+
+// ============================================
+// 通用样式类
+// ============================================
+.flex { display: flex; }
+.flex-column { flex-direction: column; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+// ============================================
+// 间距类
+// ============================================
+@for $i from 1 through 10 {
+  .m-#{$i} { margin: #{$i * 4}px; }
+  .mt-#{$i} { margin-top: #{$i * 4}px; }
+  .mr-#{$i} { margin-right: #{$i * 4}px; }
+  .mb-#{$i} { margin-bottom: #{$i * 4}px; }
+  .ml-#{$i} { margin-left: #{$i * 4}px; }
+  .p-#{$i} { padding: #{$i * 4}px; }
+  .pt-#{$i} { padding-top: #{$i * 4}px; }
+  .pr-#{$i} { padding-right: #{$i * 4}px; }
+  .pb-#{$i} { padding-bottom: #{$i * 4}px; }
+  .pl-#{$i} { padding-left: #{$i * 4}px; }
+}
+
+// ============================================
+// 卡片通用样式 - 奢华风格
+// ============================================
+.card {
+  background: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 32px;
+  border: var(--border-gold);
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition-normal);
+  
+  // 金色顶部边框装饰
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-gold);
+  }
+  
+  &:hover {
+    box-shadow: var(--shadow-gold);
+    transform: translateY(-2px);
+  }
+}
+
+// 页面容器
+.page-container {
+  padding: 32px;
+  min-height: calc(100vh - 64px);
+}
+
+// ============================================
+// 金色分割线
+// ============================================
+.divider-gold {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+  margin: 24px 0;
+  
+  &.large {
+    margin: 32px 0;
+  }
+}
+
+// ============================================
+// 按钮样式 - 金色奢华风格
+// ============================================
+
+// 金色主要按钮
+.el-button--primary {
+  background: var(--gradient-gold);
+  border: 2px solid var(--accent-gold);
+  border-radius: var(--border-radius-sm);
+  padding: 12px 32px;
+  font-weight: 600;
+  font-family: var(--font-luxury);
+  letter-spacing: 0.1em;
+  color: white;
+  text-transform: uppercase;
+  font-size: 13px;
+  transition: var(--transition-normal);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5);
+    background: var(--gradient-gold-soft);
+  }
+  
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+// 成功按钮
+.el-button--success {
+  background: var(--gradient-success);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  transition: var(--transition-normal);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+  }
+}
+
+// 警告按钮
+.el-button--warning {
+  background: var(--gradient-gold-soft);
+  border: 2px solid var(--accent-gold);
+  border-radius: var(--border-radius-sm);
+  color: var(--primary-dark);
+  font-weight: 600;
+  transition: var(--transition-normal);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+  }
+}
+
+// 危险按钮
+.el-button--danger {
+  background: var(--gradient-danger);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  transition: var(--transition-normal);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  }
+}
+
+// 默认按钮
+.el-button--default {
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--border-radius-sm);
+  color: var(--primary-dark);
+  background: transparent;
+  transition: var(--transition-normal);
+  
+  &:hover {
+    background: rgba(212, 175, 55, 0.1);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+  }
+}
+
+// ============================================
+// Element Plus 表格美化 - 金色分割线
+// ============================================
+.el-table {
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  border: var(--border-gold);
+  
+  &::before {
+    display: none;
+  }
+  
+  .el-table__header-wrapper th {
+    background: linear-gradient(180deg, #faf9f6 0%, #f5f3ef 100%);
+    color: var(--primary-dark);
+    font-weight: 600;
+    font-family: var(--font-luxury);
+    border-bottom: 2px solid var(--accent-gold);
+    padding: 18px 0;
+    font-size: 14px;
+    letter-spacing: 0.05em;
+  }
+  
+  .el-table__row {
+    transition: var(--transition-fast);
+    
+    &:hover {
+      background: rgba(212, 175, 55, 0.05) !important;
+    }
+    
+    td {
+      padding: 18px 0;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+    }
+    
+    &:last-child td {
+      border-bottom: none;
+    }
+  }
+}
+
+// ============================================
+// 对话框美化 - 金色边框
+// ============================================
+.el-dialog {
+  border-radius: var(--border-radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-gold);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  
+  .el-dialog__header {
+    padding: 24px 32px;
+    background: var(--gradient-dark);
+    margin-right: 0;
+    position: relative;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--gradient-gold);
+    }
+    
+    .el-dialog__title {
+      color: white;
+      font-family: var(--font-luxury);
+      font-weight: 600;
+      font-size: 20px;
+      letter-spacing: 0.05em;
+    }
+    
+    .el-dialog__headerbtn .el-dialog__close {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 20px;
+      
+      &:hover {
+        color: var(--accent-gold);
+      }
+    }
+  }
+  
+  .el-dialog__body {
+    padding: 32px;
+  }
+  
+  .el-dialog__footer {
+    padding: 20px 32px;
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+    background: var(--bg-cream);
+  }
+}
+
+// ============================================
+// 分页样式 - 金色主题
+// ============================================
+.el-pagination {
+  .el-pager li {
+    border-radius: var(--border-radius-sm);
+    transition: var(--transition-fast);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    font-weight: 500;
+    
+    &:hover {
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+    }
+    
+    &.is-active {
+      background: var(--gradient-gold);
+      border-color: transparent;
+      color: white;
+      font-weight: 600;
+      
+      &:hover {
+        color: white;
+      }
+    }
+  }
+  
+  .btn-prev,
+  .btn-next {
+    border-radius: var(--border-radius-sm);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    
+    &:hover {
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+    }
+  }
+}
+
+// ============================================
+// 状态标签样式 - 奢华胶囊
+// ============================================
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-elegant);
+  letter-spacing: 0.02em;
+  transition: var(--transition-fast);
+  border: 1px solid transparent;
+
+  // 房间状态
+  &.vacant,
+  &.available {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  &.occupied {
+    background: rgba(26, 54, 93, 0.1);
+    color: var(--primary-blue);
+    border-color: rgba(26, 54, 93, 0.3);
+  }
+
+  &.dirty {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  &.maintenance {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  // 订单状态
+  &.pending {
+    background: rgba(156, 163, 175, 0.1);
+    color: var(--text-light);
+    border-color: rgba(156, 163, 175, 0.3);
+  }
+
+  &.confirmed {
+    background: rgba(26, 54, 93, 0.1);
+    color: var(--primary-blue);
+    border-color: rgba(26, 54, 93, 0.3);
+  }
+
+  &.checked-in {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  &.checked-out {
+    background: rgba(107, 114, 128, 0.1);
+    color: var(--text-light);
+    border-color: rgba(107, 114, 128, 0.3);
+  }
+
+  &.cancelled {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+}
+
+// ============================================
+// 搜索表单样式 - 卡片式
+// ============================================
+.search-form {
+  background: var(--bg-white);
+  padding: 28px 32px;
+  border-radius: var(--border-radius-lg);
+  margin-bottom: 28px;
+  box-shadow: var(--shadow-sm);
+  border: var(--border-gold);
+  position: relative;
+  
+  // 金色顶部装饰
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-gold);
+  }
+  
+  .el-form-item {
+    margin-bottom: 0;
+  }
+  
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-date-editor .el-input__wrapper {
+    border-radius: var(--border-radius-sm);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    background: white;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    transition: var(--transition-fast);
+    
+    &:hover,
+    &:focus-within {
+      border-color: var(--accent-gold);
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+    }
+  }
+  
+  .el-form-item__label {
+    color: var(--text-dark);
+    font-weight: 500;
+    font-family: var(--font-luxury);
+  }
+}
+
+// ============================================
+// 表格操作栏
+// ============================================
+.table-operations {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+
+  .left,
+  .right {
+    display: flex;
+    gap: 12px;
+  }
+}
+
+// ============================================
+// 分页容器
+// ============================================
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+  padding: 20px 28px;
+  background: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: var(--border-gold);
+}
+
+// ============================================
+// 统计卡片 - 奢华渐变风格
+// ============================================
+.stat-card {
+  border-radius: var(--border-radius-xl);
+  padding: 28px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition-normal);
+  
+  // 装饰圆圈
+  &::before {
+    content: '';
+    position: absolute;
+    top: -60%;
+    right: -60%;
+    width: 120%;
+    height: 120%;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+  }
+  
+  // 金色装饰角
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 50% 0 var(--border-radius-xl) 0;
+  }
+  
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+
+  .stat-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    
+    .el-icon {
+      font-size: 28px;
+    }
+  }
+
+  .stat-value {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    font-family: var(--font-luxury);
+    letter-spacing: 0.02em;
+  }
+  
+  .stat-label {
+    font-size: 14px;
+    opacity: 0.9;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .stat-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-top: 16px;
+    backdrop-filter: blur(5px);
+  }
+}
+
+// 统计卡片渐变色 - 奢华金色系
+.stat-card-gold {
+  background: var(--gradient-gold);
+  box-shadow: 0 8px 30px rgba(212, 175, 55, 0.4);
+}
+
+.stat-card-dark {
+  background: var(--gradient-dark);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+.stat-card-blue {
+  background: var(--gradient-blue);
+  box-shadow: 0 8px 30px rgba(26, 54, 93, 0.4);
+}
+
+.stat-card-success {
+  background: var(--gradient-success);
+  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4);
+}
+
+// ============================================
+// 房间卡片 - 金色边框奢华风格
+// ============================================
+.room-card {
+  position: relative;
+  padding: 24px;
+  border-radius: var(--border-radius-lg);
+  background: var(--bg-white);
+  border: 2px solid rgba(212, 175, 55, 0.2);
+  cursor: pointer;
+  transition: var(--transition-normal);
+  
+  // 金色顶部边框
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-gold);
+    opacity: 0;
+    transition: var(--transition-normal);
+  }
+
+  &:hover {
+    box-shadow: var(--shadow-gold);
+    transform: translateY(-6px);
+    border-color: var(--accent-gold);
+    
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  &.vacant {
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  &.occupied {
+    border-color: rgba(26, 54, 93, 0.3);
+  }
+
+  &.dirty {
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  &.maintenance {
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  .room-number {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin-bottom: 10px;
+    font-family: var(--font-luxury);
+  }
+
+  .room-type {
+    font-size: 13px;
+    color: var(--text-light);
+    margin-bottom: 16px;
+  }
+
+  .room-price {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    font-family: var(--font-luxury);
+  }
+
+  .room-status-indicator {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+    &.vacant { background: #10b981; }
+    &.occupied { background: var(--primary-blue); }
+    &.dirty { background: #f59e0b; }
+    &.maintenance { background: #ef4444; }
+  }
+}
+
+// ============================================
+// 订单号样式 - 奢华等宽字体
+// ============================================
+.order-id {
+  font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+  color: var(--primary-blue);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+// ============================================
+// 金额样式
+// ============================================
+.amount {
+  font-weight: 700;
+  color: var(--danger-color);
+  font-family: var(--font-luxury);
+  
+  &.large {
+    font-size: 20px;
+  }
+}
+
+// ============================================
+// 动画效果
+// ============================================
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+.animate-pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+// ============================================
+// 响应式设计
+// ============================================
+@media (max-width: 768px) {
+  .table-operations {
+    flex-direction: column;
+    gap: 16px;
+    
+    .left,
+    .right {
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+  }
+  
+  .pagination-container {
+    justify-content: center;
+  }
+  
+  .stat-card {
+    padding: 24px;
+    
+    .stat-value {
+      font-size: 28px;
+    }
+    
+    .stat-icon {
+      width: 56px;
+      height: 56px;
+    }
+  }
+  
+  .card {
+    padding: 24px;
+  }
+  
+  .search-form {
+    padding: 20px;
+  }
+}

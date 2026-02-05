@@ -1,0 +1,3054 @@
+# 酒店管理系统 - 设计文档
+
+## 1. 系统架构设计
+
+### 1.1 微服务架构
+系统采用基于Spring Cloud的微服务架构，将业务功能拆分为多个独立的服务：
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   前端应用      │    │   API网关       │    │  服务发现       │
+│  (React)        │◄──►│ (Spring Cloud)  │◄──►│  (Nacos)        │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+                                │
+        ┌────────────────────────┼────────────────────────┐
+        │                       │                        │
+┌───────▼────────┐    ┌─────────▼─────────┐    ┌─────────▼────────┐
+│  房态管理服务    │    │   订单管理服务    │    │   客户管理服务   │
+│(Room Status)    │    │   (Order)         │    │  (Customer)      │
+└────────────────┘    └──────────────────┘    └────────────────┘
+        │                       │                        │
+┌───────▼────────┐    ┌─────────▼─────────┐    ┌─────────▼────────┐
+│  员工管理服务    │    │   财务管理服务    │    │   系统管理服务   │
+│(Employee)       │    │  (Finance)        │    │  (System)        │
+└────────────────┘    └──────────────────┘    └────────────────┘
+        │
+┌───────▼────────┐
+│   数据库       │
+│  (MySQL)       │
+└────────────────┘
+```
+
+### 1.2 服务拆分原则
+- **业务边界**: 每个服务对应一个明确的业务领域
+- **数据隔离**: 每个服务管理自己的数据
+- **独立部署**: 服务可以独立开发、测试和部署
+- **技术自治**: 服务可以使用不同的技术栈
+
+## 2. 数据库设计
+
+### 2.1 核心表结构
+
+#### 2.1.1 房间相关表
+```sql
+-- 酒店表
+CREATE TABLE hotel (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    address TEXT,
+    phone VARCHAR(20),
+    email VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 楼层表
+CREATE TABLE floor (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    floor_number INT NOT NULL,
+    name VARCHAR(100),
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 房型表
+CREATE TABLE room_type (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    base_price DECIMAL(10, 2) NOT NULL,
+    capacity INT DEFAULT 2,
+    amenities TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 房间表
+CREATE TABLE room (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    floor_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    room_number VARCHAR(20) NOT NULL,
+    status ENUM('VACANT', 'OCCUPIED', 'DIRTY', 'MAINTENANCE') DEFAULT 'VACANT',
+    floor_plan TEXT,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### 2.1.2 订单相关表
+```sql
+-- 订单表
+CREATE TABLE orders (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    customer_id BIGINT NOT NULL,
+    order_number VARCHAR(50) UNIQUE NOT NULL,
+    order_type ENUM('ROOM', 'SERVICE', 'BOTH') DEFAULT 'ROOM',
+    check_in_date DATE NOT NULL,
+    check_out_date DATE NOT NULL,
+    expected_arrival_time TIME,
+    expected_departure_time TIME,
+    adults_count INT DEFAULT 1,
+    children_count INT DEFAULT 0,
+    special_requests TEXT,
+    order_status ENUM('PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED') DEFAULT 'PENDING',
+    total_amount DECIMAL(10, 2) NOT NULL,
+    paid_amount DECIMAL(10, 2) DEFAULT 0.00,
+    currency VARCHAR(3) DEFAULT 'CNY',
+    created_by BIGINT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 订单房间关联表
+CREATE TABLE order_rooms (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    room_id BIGINT NOT NULL,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### 2.1.3 客户相关表
+```sql
+-- 客户表
+CREATE TABLE customers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    customer_number VARCHAR(50) UNIQUE NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(20),
+    email VARCHAR(255),
+    id_card VARCHAR(20),
+    passport VARCHAR(50),
+    address TEXT,
+    gender ENUM('MALE', 'FEMALE', 'OTHER') DEFAULT 'OTHER',
+    birth_date DATE,
+    nationality VARCHAR(100),
+    customer_type ENUM('REGULAR', 'VIP', 'CORPORATE') DEFAULT 'REGULAR',
+    member_level VARCHAR(50),
+    total_spent DECIMAL(12, 2) DEFAULT 0.00,
+    total_nights INT DEFAULT 0,
+    last_visited_date DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### 2.1.4 员工相关表
+```sql
+-- 员工表
+CREATE TABLE employees (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    employee_code VARCHAR(50) UNIQUE NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(20),
+    email VARCHAR(255),
+    department VARCHAR(100),
+    position VARCHAR(100),
+    hire_date DATE,
+    employment_status ENUM('ACTIVE', 'INACTIVE', 'TERMINATED') DEFAULT 'ACTIVE',
+    emergency_contact_name VARCHAR(200),
+    emergency_contact_phone VARCHAR(20),
+    address TEXT,
+    avatar_url VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 员工排班表
+CREATE TABLE employee_schedules (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    employee_id BIGINT NOT NULL,
+    schedule_date DATE NOT NULL,
+    shift_start TIME NOT NULL,
+    shift_end TIME NOT NULL,
+    shift_type ENUM('MORNING', 'AFTERNOON', 'NIGHT', 'ON_CALL') DEFAULT 'MORNING',
+    status ENUM('SCHEDULED', 'WORKED', 'ABSENT', 'LEAVE') DEFAULT 'SCHEDULED',
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+#### 2.1.5 财务相关表
+```sql
+-- 收入记录表
+CREATE TABLE revenue_records (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    order_id BIGINT,
+    customer_id BIGINT,
+    room_id BIGINT,
+    revenue_type ENUM('ROOM_REVENUE', 'FOOD_REVENUE', 'SERVICE_REVENUE', 'OTHER_REVENUE') NOT NULL,
+    description TEXT,
+    amount DECIMAL(10, 2) NOT NULL,
+    currency VARCHAR(3) DEFAULT 'CNY',
+    transaction_date DATE NOT NULL,
+    payment_method ENUM('CASH', 'BANK_TRANSFER', 'CREDIT_CARD', 'WECHAT_PAY', 'ALIPAY', 'OTHER'),
+    payment_reference VARCHAR(255),
+    status ENUM('PENDING', 'COMPLETED', 'CANCELLED') DEFAULT 'PENDING',
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 支出记录表
+CREATE TABLE expense_records (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    employee_id BIGINT,
+    expense_type ENUM('SALARY', 'RENT', 'MAINTENANCE', 'UTILITY', 'SUPPLY', 'OTHER') NOT NULL,
+    description TEXT,
+    amount DECIMAL(10, 2) NOT NULL,
+    currency VARCHAR(3) DEFAULT 'CNY',
+    expense_date DATE NOT NULL,
+    payment_method ENUM('CASH', 'BANK_TRANSFER', 'CREDIT_CARD', 'WECHAT_PAY', 'ALIPAY', 'OTHER'),
+    payment_reference VARCHAR(255),
+    status ENUM('PENDING', 'APPROVED', 'PAID', 'REJECTED') DEFAULT 'PENDING',
+    approver_id BIGINT,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 财务报告表
+CREATE TABLE financial_reports (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    hotel_id BIGINT NOT NULL,
+    report_type VARCHAR(50) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    report_data LONGTEXT,
+    summary TEXT,
+    total_revenue DECIMAL(12, 2) DEFAULT 0.00,
+    total_expenses DECIMAL(12, 2) DEFAULT 0.00,
+    net_profit DECIMAL(12, 2) DEFAULT 0.00,
+    status VARCHAR(20) DEFAULT 'GENERATED',
+    file_name VARCHAR(255),
+    file_path VARCHAR(500),
+    generated_by BIGINT,
+    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+## 3. API设计规范
+
+### 3.1 RESTful API设计
+- 使用名词复数形式表示集合资源
+- 使用HTTP方法表示操作类型
+- 使用标准HTTP状态码
+- 返回JSON格式数据
+
+### 3.2 API端点示例
+```
+GET    /api/rooms          # 获取房间列表
+POST   /api/rooms          # 创建房间
+GET    /api/rooms/{id}     # 获取房间详情
+PUT    /api/rooms/{id}     # 更新房间信息
+DELETE /api/rooms/{id}     # 删除房间
+
+GET    /api/orders         # 获取订单列表
+POST   /api/orders         # 创建订单
+GET    /api/orders/{id}    # 获取订单详情
+PUT    /api/orders/{id}    # 更新订单信息
+DELETE /api/orders/{id}    # 删除订单
+```
+
+### 3.3 统一响应格式
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "操作成功",
+  "data": {},
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+## 4. 安全设计
+
+### 4.1 认证授权
+- 使用JWT进行无状态认证
+- 基于角色的访问控制(RBAC)
+- API接口权限验证
+
+### 4.2 数据安全
+- 敏感数据传输加密
+- 数据库字段加密存储
+- 操作日志记录审计
+
+## 5. 性能优化设计
+
+### 5.1 缓存策略
+- Redis缓存热点数据
+- HTTP响应缓存
+- 数据库查询缓存
+
+### 5.2 数据库优化
+- 合理的索引设计
+- 查询优化
+- 分页处理大数据集
+
+### 5.3 异步处理
+- 消息队列处理耗时操作
+- 异步发送通知
+- 批量数据处理
+
+## 6. 监控和运维设计
+
+### 6.1 健康检查
+- 服务健康状态监控
+- 数据库连接检查
+- 外部依赖检查
+
+### 6.2 日志管理
+- 结构化日志记录
+- 日志级别控制
+- 日志轮转管理
+
+### 6.3 错误处理
+- 统一异常处理机制
+- 错误码规范
+- 友好的错误信息
+
+## 7. 部署设计
+
+### 7.1 部署环境支持
+
+#### 7.1.1 支持的操作系统
+
+| 操作系统 | 支持版本 | 部署方式 | 说明 |
+|---------|---------|---------|------|
+| Windows 10 | 专业版/企业版/教育版 | 原生/Docker/WSL2 | 完全支持 |
+| Windows 11 | 所有版本 | 原生/Docker/WSL2 | 完全支持 |
+| Windows Server 2019+ | 所有版本 | 原生/Docker | 完全支持 |
+| Linux (Ubuntu/CentOS/Debian) | 主流发行版 | Docker/原生 | 完全支持 |
+
+#### 7.1.2 Windows 10+ 部署方式
+
+**方式一：原生部署（推荐用于开发/测试环境）**
+
+所有组件直接在Windows上安装运行，无需虚拟化技术。
+
+**技术栈兼容性：**
+- ✅ Java JDK 8/11/17（Oracle JDK 或 OpenJDK）
+- ✅ MySQL 8.0（官方Windows版本）
+- ✅ Redis 7.0（Memurai for Windows 或 WSL2）
+- ✅ Nacos 2.x（Java应用，跨平台）
+- ✅ RabbitMQ（官方Windows版本或通过Chocolatey）
+- ✅ Nginx（官方Windows版本）
+- ✅ Node.js 18+（官方安装包）
+
+**优势：**
+- 配置简单，无需学习Docker
+- 性能较好，无虚拟化开销
+- 适合本地开发和测试
+
+**劣势：**
+- 环境配置较繁琐
+- 组件版本管理依赖人工
+- 迁移到生产环境可能有差异
+
+**方式二：Docker Desktop（推荐用于生产环境）**
+
+使用Docker Desktop for Windows，在Windows上运行Linux容器。
+
+**系统要求：**
+- Windows 10 64位：专业版、企业版或教育版（版本1607+）
+- Windows 11 64位：家庭版及以上（推荐专业版）
+- BIOS中启用虚拟化
+- 至少4GB内存（推荐8GB+）
+- 至少10GB磁盘空间
+
+**技术栈兼容性：**
+- ✅ 所有后端服务（Spring Boot应用）
+- ✅ MySQL 8.0（官方镜像）
+- ✅ Redis 7.0（官方镜像）
+- ✅ Nacos 2.x（官方镜像）
+- ✅ RabbitMQ（官方镜像）
+- ✅ Nginx（官方镜像）
+
+**优势：**
+- 环境一致性，与生产环境一致
+- 快速部署和扩展
+- 资源隔离，安全性高
+
+**劣势：**
+- 需要Docker Desktop许可证（企业版）
+- 有一定的性能开销
+- 需要学习Docker命令
+
+**方式三：WSL2（推荐用于开发环境）**
+
+使用Windows Subsystem for Linux 2，在Windows上运行真正的Linux环境。
+
+**系统要求：**
+- Windows 10 64位（版本19044+）或 Windows 11
+- BIOS中启用虚拟化
+
+**技术栈兼容性：**
+- ✅ 所有Linux兼容的软件
+- ✅ Docker Desktop with WSL2 backend
+- ✅ 完整的Linux开发体验
+
+**优势：**
+- 原生Linux体验
+- Windows和Linux文件系统互通
+- 适合开发者
+
+**劣势：**
+- 首次设置较复杂
+- 需要一定的Linux知识
+
+### 7.2 Windows 10+ 原生部署方案
+
+#### 7.2.1 系统要求
+
+| 组件 | 最低配置 | 推荐配置 |
+|------|---------|---------|
+| 操作系统 | Windows 10 专业版（1607+） | Windows 11 专业版 |
+| CPU | 2核心 | 4核心+ |
+| 内存 | 8GB | 16GB+ |
+| 磁盘 | 50GB可用空间 | 100GB+ SSD |
+| 网络 | 100Mbps | 1Gbps |
+
+#### 7.2.2 软件安装清单
+
+**开发环境安装：**
+```powershell
+# 使用 Chocolatey 或 Scoop 快速安装
+
+# 1. 安装 Chocolatey（如果未安装）
+Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+
+# 2. 安装基础软件
+choco install -y git nodejs jdk17 mysql redis-memurai nginx
+
+# 3. 安装开发工具
+choco install -y vscode intellijidea-community maven
+
+# 4. 前端依赖
+npm install -g pnpm vite typescript
+
+# 5. 后端依赖（Maven会自动下载）
+```
+
+**生产环境安装：**
+```powershell
+# 使用官方安装包
+
+# 1. Java JDK（推荐Adoptium Temurin）
+# 下载：https://adoptium.net/temurin/releases
+
+# 2. MySQL 8.0
+# 下载：https://dev.mysql.com/downloads/mysql/
+
+# 3. Redis（使用Memurai for Windows）
+# 下载：https://www.memurai.com/get-memurai
+
+# 4. Nginx
+# 下载：http://nginx.org/en/download.html
+
+# 5. 后端服务（打包为jar文件）
+java -jar hotel-system-xxx.jar
+```
+
+#### 7.2.3 服务启动脚本
+
+**开发环境一键启动脚本：**
+```batch
+@echo off
+REM start-dev-env.bat - Windows开发环境启动脚本
+
+echo Starting Hotel Management System Development Environment...
+echo.
+
+REM 启动 MySQL
+echo Starting MySQL...
+net start MySQL
+
+REM 启动 Redis
+echo Starting Redis...
+start /B redis-server.exe
+
+REM 启动 Nacos
+echo Starting Nacos...
+cd nacos/bin
+start /B cmd /c "startup.cmd"
+cd ..\..
+
+REM 等待后端服务启动
+echo Waiting for backend services to start...
+timeout /t 30
+
+REM 启动后端服务
+echo Starting backend services...
+cd backend
+start /B cmd /c "mvn spring-boot:run"
+cd ..
+
+REM 启动前端开发服务器
+echo Starting frontend development server...
+cd frontend
+start /B cmd /c "pnpm dev"
+cd ..
+
+echo.
+echo All services started successfully!
+echo.
+echo Backend API: http://localhost:8080
+echo Frontend: http://localhost:5173
+echo.
+pause
+```
+
+**生产环境启动脚本：**
+```batch
+@echo off
+REM start-prod-env.bat - Windows生产环境启动脚本
+
+echo Starting Hotel Management System Production Environment...
+echo.
+
+REM 启动 MySQL
+echo Starting MySQL...
+net start MySQL
+
+REM 启动 Redis
+echo Starting Redis...
+start /B redis-server.exe
+
+REM 启动 Nacos
+echo Starting Nacos...
+cd nacos/bin
+start /B cmd /c "startup.cmd"
+cd ..\..
+
+REM 等待后端服务启动
+echo Waiting for backend services to start...
+timeout /t 30
+
+REM 启动后端服务（生产jar）
+echo Starting backend services...
+cd backend
+start /B cmd /c "java -jar -Xms512m -Xmx1024m hotel-system-1.0.0.jar --spring.profiles.active=prod"
+cd ..
+
+REM 配置并启动 Nginx（前端静态文件）
+echo Starting Nginx...
+cd nginx
+copy nginx.conf nginx.conf.bak
+start /B nginx.exe
+cd ..
+
+echo.
+echo All services started successfully!
+echo.
+echo Backend API: http://localhost:8080
+echo Frontend: http://localhost
+echo.
+pause
+```
+
+#### 7.2.4 服务停止脚本
+
+```batch
+@echo off
+REM stop-all.bat - 停止所有服务
+
+echo Stopping all services...
+echo.
+
+REM 停止后端服务
+taskkill /F /FI "WINDOWTITLE eq mvn*" 2>NUL
+
+REM 停止前端服务
+taskkill /F /FI "WINDOWTITLE eq pnpm*" 2>NUL
+taskkill /F /FI "WINDOWTITLE eq node*" 2>NUL
+
+REM 停止 Nacos
+taskkill /F /FI "WINDOWTITLE eq java*" 2>NUL
+
+REM 停止 Nginx
+taskkill /F /IM nginx.exe 2>NUL
+
+REM 停止 Redis
+taskkill /F /IM redis-server.exe 2>NUL
+
+REM 停止 MySQL（可选）
+REM net stop MySQL
+
+echo.
+echo All services stopped!
+echo.
+pause
+```
+
+### 7.3 Docker Desktop 部署方案
+
+#### 7.3.1 Docker Compose 配置
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+
+services:
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: hotel_management
+      MYSQL_USER: hotel
+      MYSQL_PASSWORD: hotel123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: hotel-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Nacos服务发现
+  nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: hotel-nacos
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: nacos_config
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: root123456
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ消息队列
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: hotel-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 后端服务 - 房态管理
+  room-service:
+    build: ./backend/room-service
+    container_name: hotel-room-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      NACOS_SERVER_ADDR: nacos:8848
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+    networks:
+      - hotel-network
+
+  # 后端服务 - 订单管理
+  order-service:
+    build: ./backend/order-service
+    container_name: hotel-order-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      NACOS_SERVER_ADDR: nacos:8848
+    ports:
+      - "8082:8082"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rabbitmq
+    networks:
+      - hotel-network
+
+  # API网关
+  gateway:
+    build: ./backend/gateway
+    container_name: hotel-gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      NACOS_SERVER_ADDR: nacos:8848
+    ports:
+      - "8080:8080"
+    depends_on:
+      - room-service
+      - order-service
+    networks:
+      - hotel-network
+
+  # 前端Nginx
+  frontend:
+    build: ./frontend
+    container_name: hotel-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - gateway
+    networks:
+      - hotel-network
+
+volumes:
+  mysql-data:
+  redis-data:
+
+networks:
+  hotel-network:
+    driver: bridge
+```
+
+#### 7.3.2 Windows Docker 启动命令
+
+```powershell
+# 启动所有服务
+docker-compose up -d
+
+# 查看服务状态
+docker-compose ps
+
+# 查看服务日志
+docker-compose logs -f
+
+# 停止所有服务
+docker-compose down
+
+# 停止并删除数据卷（注意：会清空所有数据）
+docker-compose down -v
+
+# 重新构建并启动
+docker-compose up -d --build
+```
+
+#### 7.3.3 WSL2 优化配置
+
+**启用WSL2：**
+```powershell
+# 以管理员身份运行PowerShell
+
+# 启用WSL
+dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+
+# 启用虚拟机平台
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+
+# 下载WSL2 Linux内核更新
+# 下载链接：https://aka.ms/wsl2kernel
+
+# 设置WSL2为默认版本
+wsl --set-default-version 2
+
+# 重启计算机
+```
+
+**配置Docker Desktop使用WSL2：**
+1. 打开Docker Desktop
+2. Settings -> General
+3. 勾选 "Use the WSL 2 based engine"
+4. Settings -> Resources -> WSL Integration
+5. 启用需要的Linux发行版
+
+### 7.4 配置管理
+
+## 8. 扩展性设计
+
+### 8.1 微服务扩展
+- 服务独立部署
+- 水平扩展能力
+- 服务版本管理
+
+### 8.2 功能扩展
+- 插件化设计
+- 事件驱动架构
+- API网关路由配置
+
+## 9. 前端架构设计
+
+### 9.1 技术栈选择
+
+#### 9.1.1 核心技术栈
+```
+前端框架: Vue 3 (Composition API)
+开发语言: TypeScript 5.x
+构建工具: Vite 5.x
+UI组件库: Element Plus
+状态管理: Pinia
+路由管理: Vue Router 4.x
+HTTP客户端: Axios
+表单处理: @tanstack/vue-table
+图表组件: ECharts / Apache ECharts
+日期处理: Day.js
+```
+
+#### 9.1.2 技术选型理由
+| 技术 | 选型理由 | 替代方案 |
+|------|---------|---------|
+| Vue 3 | 生态成熟、学习曲线平缓、社区活跃、性能优秀 | React、Angular |
+| TypeScript | 类型安全、代码可维护性高、IDE支持好 | JavaScript |
+| Vite | 开发体验好、热更新快、构建速度快 | Webpack |
+| Element Plus | 组件丰富、文档完善、企业级UI组件库 | Ant Design Vue、Naive UI |
+| Pinia | 官方推荐状态管理、API简洁、TypeScript支持好 | Vuex |
+
+### 9.2 项目结构设计
+
+```
+hotel-frontend/
+├── public/                      # 静态资源
+│   ├── favicon.ico
+│   └── index.html
+├── src/
+│   ├── api/                     # API接口层
+│   │   ├── index.ts            # Axios实例配置
+│   │   ├── request.ts          # 请求拦截器
+│   │   ├── response.ts         # 响应拦截器
+│   │   └── modules/            # 各模块API
+│   │       ├── room.ts
+│   │       ├── order.ts
+│   │       ├── customer.ts
+│   │       ├── employee.ts
+│   │       └── finance.ts
+│   ├── assets/                  # 资源文件
+│   │   ├── images/
+│   │   ├── icons/
+│   │   └── styles/
+│   ├── components/              # 公共组件
+│   │   ├── common/             # 通用组件
+│   │   │   ├── AppHeader.vue
+│   │   │   ├── AppSidebar.vue
+│   │   │   ├── AppFooter.vue
+│   │   │   ├── AppBreadcrumb.vue
+│   │   │   └── AppPagination.vue
+│   │   ├── business/           # 业务组件
+│   │   │   ├── RoomCard.vue
+│   │   │   ├── OrderForm.vue
+│   │   │   ├── CustomerInfo.vue
+│   │   │   └── StatusBadge.vue
+│   │   └── layout/             # 布局组件
+│   │       ├── MainLayout.vue
+│   │       ├── AuthLayout.vue
+│   │       └── BlankLayout.vue
+│   ├── composables/             # 组合式函数
+│   │   ├── useAuth.ts
+│   │   ├── usePermission.ts
+│   │   ├── useTable.ts
+│   │   ├── useForm.ts
+│   │   └── useDialog.ts
+│   ├── config/                  # 配置文件
+│   │   ├── index.ts
+│   │   ├── env.ts
+│   │   └── constants.ts
+│   ├── directives/              # 自定义指令
+│   │   ├── permission.ts
+│   │   └── loading.ts
+│   ├── hooks/                   # 自定义Hooks
+│   │   ├── useTable.ts
+│   │   ├── useForm.ts
+│   │   └── useModal.ts
+│   ├── layouts/                 # 页面布局
+│   │   ├── DefaultLayout.vue
+│   │   └── AuthLayout.vue
+│   ├── middleware/              # 路由中间件
+│   │   ├── auth.ts
+│   │   └── permission.ts
+│   ├── router/                  # 路由配置
+│   │   ├── index.ts
+│   │   └── modules/
+│   │       ├── dashboard.ts
+│   │       ├── room.ts
+│   │       ├── order.ts
+│   │       ├── customer.ts
+│   │       ├── employee.ts
+│   │       └── finance.ts
+│   ├── stores/                  # Pinia状态管理
+│   │   ├── index.ts
+│   │   ├── modules/
+│   │   │   ├── auth.ts
+│   │   │   ├── user.ts
+│   │   │   ├── room.ts
+│   │   │   ├── order.ts
+│   │   │   ├── customer.ts
+│   │   │   ├── employee.ts
+│   │   │   └── finance.ts
+│   │   └── types.ts
+│   ├── types/                   # TypeScript类型定义
+│   │   ├── api.d.ts
+│   │   ├── global.d.ts
+│   │   ├── models/
+│   │   │   ├── room.ts
+│   │   │   ├── order.ts
+│   │   │   ├── customer.ts
+│   │   │   ├── employee.ts
+│   │   │   └── finance.ts
+│   │   └── components.d.ts
+│   ├── utils/                   # 工具函数
+│   │   ├── index.ts
+│   │   ├── auth.ts
+│   │   ├── date.ts
+│   │   ├── format.ts
+│   │   ├── validate.ts
+│   │   ├── permission.ts
+│   │   └── storage.ts
+│   ├── views/                   # 页面视图
+│   │   ├── dashboard/           # 仪表盘
+│   │   │   ├── index.vue
+│   │   │   └── components/
+│   │   ├── room/                # 房态管理
+│   │   │   ├── index.vue       # 房间列表
+│   │   │   ├── detail.vue      # 房间详情
+│   │   │   ├── type.vue        # 房型管理
+│   │   │   └── status.vue      # 房态图
+│   │   ├── order/               # 订单管理
+│   │   │   ├── index.vue       # 订单列表
+│   │   │   ├── detail.vue      # 订单详情
+│   │   │   ├── create.vue      # 创建订单
+│   │   │   └── checkin.vue     # 入住办理
+│   │   ├── customer/            # 客户管理
+│   │   │   ├── index.vue       # 客户列表
+│   │   │   ├── detail.vue      # 客户详情
+│   │   │   └── history.vue     # 历史记录
+│   │   ├── employee/            # 员工管理
+│   │   │   ├── index.vue       # 员工列表
+│   │   │   ├── detail.vue      # 员工详情
+│   │   │   └── schedule.vue    # 排班管理
+│   │   ├── finance/             # 财务管理
+│   │   │   ├── index.vue       # 财务概览
+│   │   │   ├── revenue.vue     # 收入管理
+│   │   │   ├── expense.vue     # 支出管理
+│   │   │   └── report.vue      # 财务报表
+│   │   └── system/              # 系统管理
+│   │       ├── user.vue        # 用户管理
+│   │       ├── role.vue        # 角色管理
+│   │       └── setting.vue     # 系统设置
+│   ├── App.vue
+│   └── main.ts
+├── tests/                       # 测试文件
+│   ├── unit/
+│   └── e2e/
+├── .env.development            # 开发环境配置
+├── .env.production             # 生产环境配置
+├── .env.staging                # 预发布环境配置
+├── .eslintrc.cjs               # ESLint配置
+├── .prettierrc.json            # Prettier配置
+├── tsconfig.json                # TypeScript配置
+├── vite.config.ts               # Vite配置
+├── package.json
+└── README.md
+```
+
+### 9.3 状态管理设计 (Pinia)
+
+#### 9.3.1 Store模块划分
+```typescript
+// stores/modules/auth.ts - 认证状态
+interface AuthState {
+  token: string | null
+  userInfo: UserInfo | null
+  permissions: string[]
+  roles: string[]
+}
+
+// stores/modules/room.ts - 房间状态
+interface RoomState {
+  roomList: Room[]
+  roomTypes: RoomType[]
+  selectedRoom: Room | null
+  filters: RoomFilters
+}
+
+// stores/modules/order.ts - 订单状态
+interface OrderState {
+  orderList: Order[]
+  currentOrder: Order | null
+  orderStatus: OrderStatus
+}
+
+// stores/modules/customer.ts - 客户状态
+interface CustomerState {
+  customerList: Customer[]
+  currentCustomer: Customer | null
+  memberLevels: MemberLevel[]
+}
+
+// stores/modules/employee.ts - 员工状态
+interface EmployeeState {
+  employeeList: Employee[]
+  scheduleList: Schedule[]
+  departments: Department[]
+}
+
+// stores/modules/finance.ts - 财务状态
+interface FinanceState {
+  revenueList: RevenueRecord[]
+  expenseList: ExpenseRecord[]
+  reports: FinancialReport[]
+}
+```
+
+### 9.4 路由设计 (Vue Router)
+
+#### 9.4.1 路由结构
+```typescript
+const routes = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/auth/login.vue'),
+    meta: { title: '登录', requiresAuth: false }
+  },
+  {
+    path: '/',
+    component: MainLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: 'dashboard',
+        name: 'Dashboard',
+        component: () => import('@/views/dashboard/index.vue'),
+        meta: { title: '仪表盘', icon: 'Dashboard' }
+      },
+      {
+        path: 'room',
+        name: 'Room',
+        meta: { title: '房态管理', icon: 'House' },
+        children: [
+          { path: 'list', name: 'RoomList', component: () => import('@/views/room/index.vue'), meta: { title: '房间列表' } },
+          { path: 'status', name: 'RoomStatus', component: () => import('@/views/room/status.vue'), meta: { title: '房态图' } },
+          { path: 'type', name: 'RoomType', component: () => import('@/views/room/type.vue'), meta: { title: '房型管理' } }
+        ]
+      },
+      {
+        path: 'order',
+        name: 'Order',
+        meta: { title: '订单管理', icon: 'Document' },
+        children: [
+          { path: 'list', name: 'OrderList', component: () => import('@/views/order/index.vue'), meta: { title: '订单列表' } },
+          { path: 'create', name: 'OrderCreate', component: () => import('@/views/order/create.vue'), meta: { title: '创建订单' } },
+          { path: 'checkin', name: 'OrderCheckin', component: () => import('@/views/order/checkin.vue'), meta: { title: '入住办理' } }
+        ]
+      },
+      {
+        path: 'customer',
+        name: 'Customer',
+        meta: { title: '客户管理', icon: 'User' },
+        children: [
+          { path: 'list', name: 'CustomerList', component: () => import('@/views/customer/index.vue'), meta: { title: '客户列表' } },
+          { path: 'history', name: 'CustomerHistory', component: () => import('@/views/customer/history.vue'), meta: { title: '历史记录' } }
+        ]
+      },
+      {
+        path: 'employee',
+        name: 'Employee',
+        meta: { title: '员工管理', icon: 'UserFilled' },
+        children: [
+          { path: 'list', name: 'EmployeeList', component: () => import('@/views/employee/index.vue'), meta: { title: '员工列表' } },
+          { path: 'schedule', name: 'EmployeeSchedule', component: () => import('@/views/employee/schedule.vue'), meta: { title: '排班管理' } }
+        ]
+      },
+      {
+        path: 'finance',
+        name: 'Finance',
+        meta: { title: '财务管理', icon: 'Money' },
+        children: [
+          { path: 'overview', name: 'FinanceOverview', component: () => import('@/views/finance/index.vue'), meta: { title: '财务概览' } },
+          { path: 'revenue', name: 'FinanceRevenue', component: () => import('@/views/finance/revenue.vue'), meta: { title: '收入管理' } },
+          { path: 'expense', name: 'FinanceExpense', component: () => import('@/views/finance/expense.vue'), meta: { title: '支出管理' } },
+          { path: 'report', name: 'FinanceReport', component: () => import('@/views/finance/report.vue'), meta: { title: '财务报表' } }
+        ]
+      },
+      {
+        path: 'system',
+        name: 'System',
+        meta: { title: '系统管理', icon: 'Setting' },
+        children: [
+          { path: 'user', name: 'SystemUser', component: () => import('@/views/system/user.vue'), meta: { title: '用户管理' } },
+          { path: 'role', name: 'SystemRole', component: () => import('@/views/system/role.vue'), meta: { title: '角色管理' } },
+          { path: 'setting', name: 'SystemSetting', component: () => import('@/views/system/setting.vue'), meta: { title: '系统设置' } }
+        ]
+      }
+    ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('@/views/error/404.vue'),
+    meta: { title: '页面不存在' }
+  }
+]
+```
+
+### 9.5 组件设计规范
+
+#### 9.5.1 组件命名规范
+- 单文件组件：使用 PascalCase (如 `RoomCard.vue`)
+- 全局组件：使用 kebab-case (如 `app-header`)
+- 组件内部：使用 PascalCase (如 `RoomCard`, `OrderForm`)
+
+#### 9.5.2 组件 Props 定义
+```typescript
+// 组件Props必须使用TypeScript定义
+interface Props {
+  room: Room
+  onSelect?: (room: Room) => void
+  disabled?: boolean
+}
+
+// 使用withDefaults设置默认值
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false
+})
+```
+
+#### 9.5.3 组件 Events 定义
+```typescript
+// 组件Events必须使用TypeScript定义
+interface Emits {
+  (e: 'update:modelValue', value: string): void
+  (e: 'submit', formData: FormData): void
+  (e: 'cancel'): void
+}
+
+const emit = defineEmits<Emits>()
+```
+
+### 9.6 API层设计
+
+#### 9.6.1 Axios实例配置
+```typescript
+// api/index.ts
+import axios from 'axios'
+import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/modules/auth'
+
+// 创建axios实例
+const service: AxiosInstance = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
+})
+
+// 请求拦截器
+service.interceptors.request.use(
+  (config) => {
+    const authStore = useAuthStore()
+    if (authStore.token) {
+      config.headers['Authorization'] = `Bearer ${authStore.token}`
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// 响应拦截器
+service.interceptors.response.use(
+  (response: AxiosResponse) => {
+    const { code, data, message } = response.data
+    if (code === 200) {
+      return data
+    } else {
+      ElMessage.error(message || '请求失败')
+      return Promise.reject(new Error(message || '请求失败'))
+    }
+  },
+  (error) => {
+    if (error.response) {
+      switch (error.response.status) {
+        case 401:
+          ElMessage.error('未授权，请登录')
+          // 跳转登录页
+          break
+        case 403:
+          ElMessage.error('拒绝访问')
+          break
+        case 404:
+          ElMessage.error('请求错误，未找到该资源')
+          break
+        case 500:
+          ElMessage.error('服务器错误')
+          break
+        default:
+          ElMessage.error(error.response.data.message || '请求失败')
+      }
+    } else {
+      ElMessage.error('网络错误，请检查网络连接')
+    }
+    return Promise.reject(error)
+  }
+)
+
+export default service
+```
+
+#### 9.6.2 API模块封装
+```typescript
+// api/modules/room.ts
+import request from '../index'
+
+export interface RoomListParams {
+  page?: number
+  pageSize?: number
+  status?: string
+  roomTypeId?: number
+  keyword?: string
+}
+
+export interface RoomDetail {
+  id: number
+  roomNumber: string
+  status: string
+  roomType: RoomType
+  floor: Floor
+  // ...
+}
+
+// 获取房间列表
+export function getRoomList(params: RoomListParams) {
+  return request.get<{ list: RoomDetail[]; total: number }>('/api/rooms', { params })
+}
+
+// 获取房间详情
+export function getRoomDetail(id: number) {
+  return request.get<RoomDetail>(`/api/rooms/${id}`)
+}
+
+// 创建房间
+export function createRoom(data: Partial<RoomDetail>) {
+  return request.post('/api/rooms', data)
+}
+
+// 更新房间
+export function updateRoom(id: number, data: Partial<RoomDetail>) {
+  return request.put(`/api/rooms/${id}`, data)
+}
+
+// 删除房间
+export function deleteRoom(id: number) {
+  return request.delete(`/api/rooms/${id}`)
+}
+
+// 更新房间状态
+export function updateRoomStatus(id: number, status: string) {
+  return request.patch(`/api/rooms/${id}/status`, { status })
+}
+```
+
+### 9.7 表单验证设计
+
+#### 9.7.1 表单验证规则
+```typescript
+// utils/validate.ts
+export const phoneValidator = (rule: any, value: string, callback: any) => {
+  if (!value) {
+    callback(new Error('请输入手机号'))
+  } else if (!/^1[3-9]\d{9}$/.test(value)) {
+    callback(new Error('手机号格式不正确'))
+  } else {
+    callback()
+  }
+}
+
+export const emailValidator = (rule: any, value: string, callback: any) => {
+  if (!value) {
+    callback(new Error('请输入邮箱'))
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    callback(new Error('邮箱格式不正确'))
+  } else {
+    callback()
+  }
+}
+
+export const idCardValidator = (rule: any, value: string, callback: any) => {
+  if (!value) {
+    callback(new Error('请输入身份证号'))
+  } else if (!/^[1-9]\d{5}(18|19|20)\d{2}((0[1-9])|(1[0-2]))(([0-2][1-9])|10|20|30|31)\d{3}[0-9Xx]$/.test(value)) {
+    callback(new Error('身份证号格式不正确'))
+  } else {
+    callback()
+  }
+}
+```
+
+### 9.8 权限控制设计
+
+#### 9.8.1 自定义权限指令
+```typescript
+// directives/permission.ts
+import type { Directive, DirectiveBinding } from 'vue'
+import { useAuthStore } from '@/stores/modules/auth'
+
+const permission: Directive = {
+  mounted(el: HTMLElement, binding: DirectiveBinding) {
+    const { value } = binding
+    const authStore = useAuthStore()
+    const permissions = authStore.permissions
+
+    if (value && value instanceof Array && value.length > 0) {
+      const requiredPermissions = value
+      const hasPermission = permissions.some((permission: string) => requiredPermissions.includes(permission))
+
+      if (!hasPermission) {
+        el.parentNode?.removeChild(el)
+      }
+    }
+  }
+}
+
+export default permission
+```
+
+#### 9.8.2 权限Hook
+```typescript
+// composables/usePermission.ts
+import { computed } from 'vue'
+import { useAuthStore } from '@/stores/modules/auth'
+
+export function usePermission() {
+  const authStore = useAuthStore()
+
+  const hasPermission = (permission: string | string[]): boolean => {
+    const permissions = authStore.permissions
+    if (Array.isArray(permission)) {
+      return permission.some(p => permissions.includes(p))
+    }
+    return permissions.includes(permission)
+  }
+
+  const hasAnyPermission = (permissions: string[]): boolean => {
+    return authStore.permissions.some(p => permissions.includes(p))
+  }
+
+  const hasAllPermissions = (permissions: string[]): boolean => {
+    return permissions.every(p => authStore.permissions.includes(p))
+  }
+
+  const hasRole = (role: string | string[]): boolean => {
+    const roles = authStore.roles
+    if (Array.isArray(role)) {
+      return role.some(r => roles.includes(r))
+    }
+    return roles.includes(role)
+  }
+
+  return {
+    hasPermission,
+    hasAnyPermission,
+    hasAllPermissions,
+    hasRole
+  }
+}
+```
+
+### 9.9 响应式设计
+
+#### 9.9.1 断点定义
+```scss
+// styles/variables.scss
+$breakpoints: (
+  'xs': 480px,
+  'sm': 768px,
+  'md': 992px,
+  'lg': 1200px,
+  'xl': 1920px
+);
+```
+
+#### 9.9.2 响应式布局策略
+- **Desktop (≥1200px)**: 完整功能展示
+- **Tablet (768px - 1199px)**: 精简布局，保留核心功能
+- **Mobile (<768px)**: 移动端优化，单列布局
+
+### 9.10 前端性能优化
+
+#### 9.10.1 路由懒加载
+```typescript
+// 所有页面组件使用动态导入
+const RoomList = () => import('@/views/room/index.vue')
+const OrderDetail = () => import('@/views/order/detail.vue')
+```
+
+#### 9.10.2 组件按需加载
+```typescript
+// 使用Element Plus按需引入
+import { ElButton, ElTable, ElForm } from 'element-plus'
+```
+
+#### 9.10.3 图片优化
+- 使用WebP格式
+- 懒加载
+- 响应式图片
+
+#### 9.10.4 缓存策略
+- 静态资源长期缓存
+- API响应缓存
+- LocalStorage持久化存储
+
+### 9.11 前端安全设计
+
+#### 9.11.1 XSS防护
+- 使用Vue模板自动转义
+- 避免v-html使用
+- 内容过滤和净化
+
+#### 9.11.2 CSRF防护
+- 使用SameSite Cookie
+- CSRF Token
+
+#### 9.11.3 敏感信息保护
+- Token存储在内存或HttpOnly Cookie
+- 敏感数据加密传输
+- 不在localStorage存储敏感信息
+
+### 9.12 国际化设计
+
+#### 9.12.1 i18n配置
+```typescript
+// 多语言支持：中文、英文
+const messages = {
+  'zh-CN': zhCN,
+  'en-US': enUS
+}
+```
+
+### 9.13 前端测试策略
+
+#### 9.13.1 单元测试
+- 使用Vitest
+- 组件单元测试
+- 工具函数测试
+- Store测试
+
+#### 9.13.2 E2E测试
+- 使用Playwright
+- 核心流程测试
+- 跨浏览器测试
+
+### 9.14 前端部署策略
+
+#### 9.14.1 构建优化
+- 代码分割
+- Tree Shaking
+- 压缩混淆
+- CDN加速
+
+#### 9.14.2 部署方案
+- Nginx反向代理
+- Docker容器化
+- CI/CD自动部署
+
+---
+
+## 10. 详细API设计
+
+### 10.1 API设计规范
+
+#### 10.1.1 URL命名规范
+- 使用名词复数形式：`/api/rooms`
+- 使用连字符分隔单词：`/api/room-types`
+- 使用小写字母：`/api/employee-schedules`
+
+#### 10.1.2 HTTP方法使用
+- **GET**: 获取资源
+- **POST**: 创建资源
+- **PUT**: 完整更新资源
+- **PATCH**: 部分更新资源
+- **DELETE**: 删除资源
+
+#### 10.1.3 统一响应格式
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "操作成功",
+  "data": {},
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+#### 10.1.4 分页响应格式
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "查询成功",
+  "data": {
+    "list": [],
+    "total": 100,
+    "page": 1,
+    "pageSize": 20
+  },
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+### 10.2 房态管理服务API
+
+#### 10.2.1 酒店管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels | 获取酒店列表 | 是 |
+| POST | /api/hotels | 创建酒店 | 是 |
+| GET | /api/hotels/{id} | 获取酒店详情 | 是 |
+| PUT | /api/hotels/{id} | 更新酒店信息 | 是 |
+| DELETE | /api/hotels/{id} | 删除酒店 | 是 |
+
+**请求示例 (POST /api/hotels):**
+```json
+{
+  "name": "希尔顿酒店",
+  "address": "北京市朝阳区建国路1号",
+  "phone": "010-12345678",
+  "email": "contact@hilton.com"
+}
+```
+
+**响应示例:**
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "创建成功",
+  "data": {
+    "id": 1,
+    "name": "希尔顿酒店",
+    "address": "北京市朝阳区建国路1号",
+    "phone": "010-12345678",
+    "email": "contact@hilton.com",
+    "createdAt": "2025-01-01T10:00:00Z",
+    "updatedAt": "2025-01-01T10:00:00Z"
+  }
+}
+```
+
+#### 10.2.2 楼层管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/floors | 获取楼层列表 | 是 |
+| POST | /api/hotels/{hotelId}/floors | 创建楼层 | 是 |
+| GET | /api/floors/{id} | 获取楼层详情 | 是 |
+| PUT | /api/floors/{id} | 更新楼层信息 | 是 |
+| DELETE | /api/floors/{id} | 删除楼层 | 是 |
+
+**请求示例 (POST /api/hotels/1/floors):**
+```json
+{
+  "floorNumber": 1,
+  "name": "一楼",
+  "description": "大堂、餐厅、会议室"
+}
+```
+
+#### 10.2.3 房型管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/room-types | 获取房型列表 | 是 |
+| POST | /api/hotels/{hotelId}/room-types | 创建房型 | 是 |
+| GET | /api/room-types/{id} | 获取房型详情 | 是 |
+| PUT | /api/room-types/{id} | 更新房型信息 | 是 |
+| DELETE | /api/room-types/{id} | 删除房型 | 是 |
+
+**请求示例 (POST /api/hotels/1/room-types):**
+```json
+{
+  "name": "标准大床房",
+  "description": "舒适大床，免费WiFi",
+  "basePrice": 399.00,
+  "capacity": 2,
+  "amenities": "免费WiFi,空调,电视,24小时热水"
+}
+```
+
+#### 10.2.4 房间管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/rooms | 获取房间列表 | 是 |
+| POST | /api/hotels/{hotelId}/rooms | 创建房间 | 是 |
+| GET | /api/rooms/{id} | 获取房间详情 | 是 |
+| PUT | /api/rooms/{id} | 更新房间信息 | 是 |
+| DELETE | /api/rooms/{id} | 删除房间 | 是 |
+| PATCH | /api/rooms/{id}/status | 更新房间状态 | 是 |
+| GET | /api/rooms/status/overview | 获取房态概览 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/rooms):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+status: 房间状态 (VACANT, OCCUPIED, DIRTY, MAINTENANCE)
+roomTypeId: 房型ID
+floorId: 楼层ID
+keyword: 搜索关键字（房间号）
+```
+
+**请求示例 (POST /api/hotels/1/rooms):**
+```json
+{
+  "floorId": 1,
+  "roomTypeId": 1,
+  "roomNumber": "101",
+  "status": "VACANT",
+  "description": "标准大床房"
+}
+```
+
+**请求示例 (PATCH /api/rooms/1/status):**
+```json
+{
+  "status": "DIRTY",
+  "notes": "需要清洁"
+}
+```
+
+### 10.3 订单管理服务API
+
+#### 10.3.1 订单管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/orders | 获取订单列表 | 是 |
+| POST | /api/hotels/{hotelId}/orders | 创建订单 | 是 |
+| GET | /api/orders/{id} | 获取订单详情 | 是 |
+| PUT | /api/orders/{id} | 更新订单信息 | 是 |
+| DELETE | /api/orders/{id} | 取消订单 | 是 |
+| PATCH | /api/orders/{id}/checkin | 办理入住 | 是 |
+| PATCH | /api/orders/{id}/checkout | 办理退房 | 是 |
+| PATCH | /api/orders/{id}/confirm | 确认订单 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/orders):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+status: 订单状态 (PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED)
+orderType: 订单类型 (ROOM, SERVICE, BOTH)
+customerId: 客户ID
+checkInDate: 入住日期（YYYY-MM-DD）
+checkOutDate: 退房日期（YYYY-MM-DD）
+keyword: 搜索关键字（订单号、客户姓名）
+```
+
+**请求示例 (POST /api/hotels/1/orders):**
+```json
+{
+  "customerId": 1,
+  "orderType": "ROOM",
+  "checkInDate": "2025-02-01",
+  "checkOutDate": "2025-02-03",
+  "expectedArrivalTime": "14:00:00",
+  "expectedDepartureTime": "12:00:00",
+  "adultsCount": 2,
+  "childrenCount": 1,
+  "specialRequests": "需要高层房间",
+  "rooms": [
+    {
+      "roomTypeId": 1,
+      "quantity": 1
+    }
+  ]
+}
+```
+
+**响应示例:**
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "创建成功",
+  "data": {
+    "id": 1,
+    "orderNumber": "ORD202501010001",
+    "hotelId": 1,
+    "customerId": 1,
+    "orderType": "ROOM",
+    "checkInDate": "2025-02-01",
+    "checkOutDate": "2025-02-03",
+    "adultsCount": 2,
+    "childrenCount": 1,
+    "specialRequests": "需要高层房间",
+    "orderStatus": "PENDING",
+    "totalAmount": 798.00,
+    "paidAmount": 0.00,
+    "currency": "CNY",
+    "rooms": [
+      {
+        "id": 1,
+        "roomNumber": "101",
+        "roomType": {
+          "id": 1,
+          "name": "标准大床房",
+          "basePrice": 399.00
+        }
+      }
+    ],
+    "createdAt": "2025-01-01T10:00:00Z"
+  }
+}
+```
+
+**请求示例 (PATCH /api/orders/1/checkin):**
+```json
+{
+  "roomIds": [1],
+  "depositAmount": 500.00,
+  "notes": "客户提前到达"
+}
+```
+
+**请求示例 (PATCH /api/orders/1/checkout):**
+```json
+{
+  "actualCheckoutTime": "2025-02-03T11:00:00Z",
+  "totalCharges": 850.00,
+  "refundAmount": 50.00,
+  "paymentMethod": "WECHAT_PAY",
+  "notes": "额外消费了早餐"
+}
+```
+
+### 10.4 客户管理服务API
+
+#### 10.4.1 客户管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/customers | 获取客户列表 | 是 |
+| POST | /api/hotels/{hotelId}/customers | 创建客户 | 是 |
+| GET | /api/customers/{id} | 获取客户详情 | 是 |
+| PUT | /api/customers/{id} | 更新客户信息 | 是 |
+| DELETE | /api/customers/{id} | 删除客户 | 是 |
+| GET | /api/customers/{id}/orders | 获取客户订单历史 | 是 |
+| GET | /api/customers/{id}/statistics | 获取客户统计信息 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/customers):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+customerType: 客户类型 (REGULAR, VIP, CORPORATE)
+memberLevel: 会员等级
+keyword: 搜索关键字（姓名、电话、身份证号）
+```
+
+**请求示例 (POST /api/hotels/1/customers):**
+```json
+{
+  "customerNumber": "CUS202501010001",
+  "firstName": "张",
+  "lastName": "三",
+  "phone": "13800138000",
+  "email": "zhangsan@example.com",
+  "idCard": "110101199001011234",
+  "gender": "MALE",
+  "birthDate": "1990-01-01",
+  "nationality": "中国",
+  "customerType": "REGULAR",
+  "address": "北京市朝阳区"
+}
+```
+
+**响应示例:**
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "创建成功",
+  "data": {
+    "id": 1,
+    "hotelId": 1,
+    "customerNumber": "CUS202501010001",
+    "firstName": "张",
+    "lastName": "三",
+    "fullName": "张三",
+    "phone": "13800138000",
+    "email": "zhangsan@example.com",
+    "idCard": "110101199001011234",
+    "gender": "MALE",
+    "birthDate": "1990-01-01",
+    "nationality": "中国",
+    "customerType": "REGULAR",
+    "memberLevel": "普通会员",
+    "totalSpent": 0.00,
+    "totalNights": 0,
+    "lastVisitedDate": null,
+    "createdAt": "2025-01-01T10:00:00Z"
+  }
+}
+```
+
+### 10.5 员工管理服务API
+
+#### 10.5.1 员工管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/employees | 获取员工列表 | 是 |
+| POST | /api/hotels/{hotelId}/employees | 创建员工 | 是 |
+| GET | /api/employees/{id} | 获取员工详情 | 是 |
+| PUT | /api/employees/{id} | 更新员工信息 | 是 |
+| DELETE | /api/employees/{id} | 删除员工 | 是 |
+| PATCH | /api/employees/{id}/status | 更新员工状态 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/employees):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+department: 部门
+position: 职位
+status: 状态 (ACTIVE, INACTIVE, TERMINATED)
+keyword: 搜索关键字（姓名、工号、电话）
+```
+
+**请求示例 (POST /api/hotels/1/employees):**
+```json
+{
+  "employeeCode": "EMP202501010001",
+  "firstName": "李",
+  "lastName": "四",
+  "phone": "13900139000",
+  "email": "lisi@hotel.com",
+  "department": "前厅部",
+  "position": "前台接待",
+  "hireDate": "2025-01-01",
+  "emergencyContactName": "王五",
+  "emergencyContactPhone": "13700137000",
+  "address": "北京市海淀区"
+}
+```
+
+#### 10.5.2 排班管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/employees/{employeeId}/schedules | 获取员工排班 | 是 |
+| POST | /api/employees/{employeeId}/schedules | 创建排班 | 是 |
+| PUT | /api/schedules/{id} | 更新排班 | 是 |
+| DELETE | /api/schedules/{id} | 删除排班 | 是 |
+| GET | /api/hotels/{hotelId}/schedules | 获取酒店排班概览 | 是 |
+
+**请求示例 (POST /api/employees/1/schedules):**
+```json
+{
+  "scheduleDate": "2025-02-01",
+  "shiftStart": "08:00:00",
+  "shiftEnd": "16:00:00",
+  "shiftType": "MORNING",
+  "notes": "早班"
+}
+```
+
+### 10.6 财务管理服务API
+
+#### 10.6.1 收入管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/revenues | 获取收入记录 | 是 |
+| POST | /api/hotels/{hotelId}/revenues | 创建收入记录 | 是 |
+| GET | /api/revenues/{id} | 获取收入详情 | 是 |
+| PUT | /api/revenues/{id} | 更新收入记录 | 是 |
+| DELETE | /api/revenues/{id} | 删除收入记录 | 是 |
+| GET | /api/hotels/{hotelId}/revenues/summary | 获取收入汇总 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/revenues):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+revenueType: 收入类型 (ROOM_REVENUE, FOOD_REVENUE, SERVICE_REVENUE, OTHER_REVENUE)
+startDate: 开始日期（YYYY-MM-DD）
+endDate: 结束日期（YYYY-MM-DD）
+paymentMethod: 支付方式
+```
+
+**请求示例 (POST /api/hotels/1/revenues):**
+```json
+{
+  "orderId": 1,
+  "customerId": 1,
+  "roomId": 1,
+  "revenueType": "ROOM_REVENUE",
+  "description": "房费收入",
+  "amount": 399.00,
+  "currency": "CNY",
+  "transactionDate": "2025-02-01",
+  "paymentMethod": "WECHAT_PAY",
+  "paymentReference": "WX202502010001"
+}
+```
+
+#### 10.6.2 支出管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/expenses | 获取支出记录 | 是 |
+| POST | /api/hotels/{hotelId}/expenses | 创建支出记录 | 是 |
+| GET | /api/expenses/{id} | 获取支出详情 | 是 |
+| PUT | /api/expenses/{id} | 更新支出记录 | 是 |
+| DELETE | /api/expenses/{id} | 删除支出记录 | 是 |
+| PATCH | /api/expenses/{id}/approve | 审批支出 | 是 |
+
+**查询参数 (GET /api/hotels/{hotelId}/expenses):**
+```
+page: 页码，默认1
+pageSize: 每页数量，默认20
+expenseType: 支出类型 (SALARY, RENT, MAINTENANCE, UTILITY, SUPPLY, OTHER)
+status: 状态 (PENDING, APPROVED, PAID, REJECTED)
+startDate: 开始日期（YYYY-MM-DD）
+endDate: 结束日期（YYYY-MM-DD）
+```
+
+**请求示例 (POST /api/hotels/1/expenses):**
+```json
+{
+  "employeeId": 1,
+  "expenseType": "MAINTENANCE",
+  "description": "房间维修",
+  "amount": 500.00,
+  "currency": "CNY",
+  "expenseDate": "2025-02-01",
+  "paymentMethod": "BANK_TRANSFER",
+  "notes": "更换空调"
+}
+```
+
+#### 10.6.3 财务报表API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/hotels/{hotelId}/reports | 获取报表列表 | 是 |
+| POST | /api/hotels/{hotelId}/reports/generate | 生成报表 | 是 |
+| GET | /api/reports/{id} | 获取报表详情 | 是 |
+| GET | /api/reports/{id}/download | 下载报表 | 是 |
+| DELETE | /api/reports/{id} | 删除报表 | 是 |
+
+**请求示例 (POST /api/hotels/1/reports/generate):**
+```json
+{
+  "reportType": "MONTHLY",
+  "startDate": "2025-02-01",
+  "endDate": "2025-02-28",
+  "title": "2025年2月财务报表",
+  "description": "月度财务报表"
+}
+```
+
+### 10.7 系统管理服务API
+
+#### 10.7.1 认证API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| POST | /api/auth/login | 用户登录 | 否 |
+| POST | /api/auth/logout | 用户登出 | 是 |
+| POST | /api/auth/refresh | 刷新Token | 是 |
+| GET | /api/auth/info | 获取当前用户信息 | 是 |
+| PUT | /api/auth/password | 修改密码 | 是 |
+
+**请求示例 (POST /api/auth/login):**
+```json
+{
+  "username": "admin",
+  "password": "123456"
+}
+```
+
+**响应示例:**
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "登录成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expiresIn": 7200,
+    "user": {
+      "id": 1,
+      "username": "admin",
+      "fullName": "管理员",
+      "avatar": "https://example.com/avatar.jpg",
+      "roles": ["ADMIN"],
+      "permissions": ["*"]
+    }
+  }
+}
+```
+
+#### 10.7.2 用户管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/users | 获取用户列表 | 是 |
+| POST | /api/users | 创建用户 | 是 |
+| GET | /api/users/{id} | 获取用户详情 | 是 |
+| PUT | /api/users/{id} | 更新用户信息 | 是 |
+| DELETE | /api/users/{id} | 删除用户 | 是 |
+| PATCH | /api/users/{id}/password | 重置密码 | 是 |
+| PATCH | /api/users/{id}/status | 更新用户状态 | 是 |
+
+#### 10.7.3 角色管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/roles | 获取角色列表 | 是 |
+| POST | /api/roles | 创建角色 | 是 |
+| GET | /api/roles/{id} | 获取角色详情 | 是 |
+| PUT | /api/roles/{id} | 更新角色信息 | 是 |
+| DELETE | /api/roles/{id} | 删除角色 | 是 |
+| PUT | /api/roles/{id}/permissions | 更新角色权限 | 是 |
+
+#### 10.7.4 字典管理API
+
+| 方法 | 路径 | 描述 | 认证 |
+|------|------|------|------|
+| GET | /api/dictionaries | 获取字典列表 | 是 |
+| POST | /api/dictionaries | 创建字典 | 是 |
+| GET | /api/dictionaries/{code} | 获取字典详情 | 是 |
+| PUT | /api/dictionaries/{id} | 更新字典 | 是 |
+| DELETE | /api/dictionaries/{id} | 删除字典 | 是 |
+
+### 10.8 统一错误码定义
+
+| 错误码 | 说明 | HTTP状态码 |
+|--------|------|-----------|
+| 200 | 操作成功 | 200 |
+| 400 | 请求参数错误 | 400 |
+| 401 | 未授权，请登录 | 401 |
+| 403 | 拒绝访问 | 403 |
+| 404 | 资源不存在 | 404 |
+| 409 | 资源冲突 | 409 |
+| 500 | 服务器内部错误 | 500 |
+| 1001 | 用户名或密码错误 | 401 |
+| 1002 | Token已过期 | 401 |
+| 1003 | Token无效 | 401 |
+| 2001 | 客户已存在 | 409 |
+| 2002 | 客户不存在 | 404 |
+| 3001 | 房间不存在 | 404 |
+| 3002 | 房间已占用 | 409 |
+| 3003 | 房间已预订 | 409 |
+| 4001 | 订单不存在 | 404 |
+| 4002 | 订单已取消 | 409 |
+| 4003 | 订单状态不允许此操作 | 400 |
+| 5001 | 支出金额超出预算 | 400 |
+| 5002 | 支出已审批 | 409 |
+
+---
+
+## 11. 前后端接口契约文档
+
+### 11.1 契约文档说明
+
+本文档定义了前后端对接的接口契约，包括：
+- 接口路径和HTTP方法
+- 请求参数定义（名称、类型、必填/可选、说明）
+- 响应结构定义（成功和失败场景）
+- 数据格式约束
+- 错误码定义
+
+**重要提醒**：
+- 前端必须严格按照契约调用接口
+- 后端必须严格按照契约实现接口
+- 接口变更必须通过评审后更新契约
+- 前后端联调前必须确认契约一致
+
+### 11.2 前端TypeScript类型定义
+
+#### 11.2.1 通用类型定义
+```typescript
+// types/global.d.ts
+
+// 统一响应格式
+interface ApiResponse<T = any> {
+  success: boolean
+  code: number
+  message: string
+  data: T
+  timestamp: string
+}
+
+// 分页响应格式
+interface PageResponse<T = any> {
+  list: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+// 分页请求参数
+interface PageParams {
+  page?: number
+  pageSize?: number
+}
+
+// 枚举定义
+enum RoomStatus {
+  VACANT = 'VACANT',         // 空闲
+  OCCUPIED = 'OCCUPIED',     // 入住中
+  DIRTY = 'DIRTY',           // 待清洁
+  MAINTENANCE = 'MAINTENANCE' // 维修中
+}
+
+enum OrderStatus {
+  PENDING = 'PENDING',         // 待确认
+  CONFIRMED = 'CONFIRMED',     // 已确认
+  CHECKED_IN = 'CHECKED_IN',   // 已入住
+  CHECKED_OUT = 'CHECKED_OUT', // 已退房
+  CANCELLED = 'CANCELLED'      // 已取消
+}
+
+enum OrderType {
+  ROOM = 'ROOM',       // 房间订单
+  SERVICE = 'SERVICE', // 服务订单
+  BOTH = 'BOTH'        // 房间+服务
+}
+
+enum PaymentMethod {
+  CASH = 'CASH',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  CREDIT_CARD = 'CREDIT_CARD',
+  WECHAT_PAY = 'WECHAT_PAY',
+  ALIPAY = 'ALIPAY',
+  OTHER = 'OTHER'
+}
+```
+
+#### 11.2.2 房间相关类型
+```typescript
+// types/models/room.ts
+
+// 酒店信息
+interface Hotel {
+  id: number
+  name: string
+  address: string
+  phone: string
+  email: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 楼层信息
+interface Floor {
+  id: number
+  hotelId: number
+  floorNumber: number
+  name: string
+  description: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 房型信息
+interface RoomType {
+  id: number
+  hotelId: number
+  name: string
+  description: string
+  basePrice: number
+  capacity: number
+  amenities: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 房间信息
+interface Room {
+  id: number
+  hotelId: number
+  floorId: number
+  roomTypeId: number
+  roomNumber: string
+  status: RoomStatus
+  floorPlan: string
+  description: string
+  floor: Floor
+  roomType: RoomType
+  createdAt: string
+  updatedAt: string
+}
+
+// 房间查询参数
+interface RoomQueryParams extends PageParams {
+  status?: RoomStatus
+  roomTypeId?: number
+  floorId?: number
+  keyword?: string
+}
+
+// 房间创建参数
+interface RoomCreateParams {
+  floorId: number
+  roomTypeId: number
+  roomNumber: string
+  status: RoomStatus
+  description?: string
+}
+
+// 房间更新参数
+interface RoomUpdateParams extends Partial<RoomCreateParams> {}
+
+// 房间状态更新参数
+interface RoomStatusUpdateParams {
+  status: RoomStatus
+  notes?: string
+}
+
+// 房态概览
+interface RoomStatusOverview {
+  vacant: number      // 空闲数量
+  occupied: number    // 入住数量
+  dirty: number       // 待清洁数量
+  maintenance: number // 维修中数量
+  total: number       // 总数量
+}
+```
+
+#### 11.2.3 订单相关类型
+```typescript
+// types/models/order.ts
+
+// 订单房间关联
+interface OrderRoom {
+  id: number
+  orderId: number
+  roomId: number
+  assignedAt: string
+  room: Room
+}
+
+// 订单信息
+interface Order {
+  id: number
+  hotelId: number
+  customerId: number
+  orderNumber: string
+  orderType: OrderType
+  checkInDate: string      // YYYY-MM-DD
+  checkOutDate: string     // YYYY-MM-DD
+  expectedArrivalTime: string // HH:mm:ss
+  expectedDepartureTime: string // HH:mm:ss
+  adultsCount: number
+  childrenCount: number
+  specialRequests: string
+  orderStatus: OrderStatus
+  totalAmount: number
+  paidAmount: number
+  currency: string
+  createdBy: number
+  createdAt: string
+  updatedAt: string
+  customer: Customer
+  rooms: OrderRoom[]
+}
+
+// 订单查询参数
+interface OrderQueryParams extends PageParams {
+  status?: OrderStatus
+  orderType?: OrderType
+  customerId?: number
+  checkInDate?: string
+  checkOutDate?: string
+  keyword?: string
+}
+
+// 订单创建参数
+interface OrderCreateParams {
+  customerId: number
+  orderType: OrderType
+  checkInDate: string
+  checkOutDate: string
+  expectedArrivalTime?: string
+  expectedDepartureTime?: string
+  adultsCount: number
+  childrenCount: number
+  specialRequests?: string
+  rooms: Array<{
+    roomTypeId: number
+    quantity: number
+  }>
+}
+
+// 入住办理参数
+interface CheckInParams {
+  roomIds: number[]
+  depositAmount: number
+  notes?: string
+}
+
+// 退房办理参数
+interface CheckOutParams {
+  actualCheckoutTime: string
+  totalCharges: number
+  refundAmount?: number
+  paymentMethod: PaymentMethod
+  notes?: string
+}
+```
+
+#### 11.2.4 客户相关类型
+```typescript
+// types/models/customer.ts
+
+// 客户信息
+interface Customer {
+  id: number
+  hotelId: number
+  customerNumber: string
+  firstName: string
+  lastName: string
+  fullName: string
+  phone: string
+  email: string
+  idCard: string
+  passport: string
+  address: string
+  gender: 'MALE' | 'FEMALE' | 'OTHER'
+  birthDate: string
+  nationality: string
+  customerType: 'REGULAR' | 'VIP' | 'CORPORATE'
+  memberLevel: string
+  totalSpent: number
+  totalNights: number
+  lastVisitedDate: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 客户查询参数
+interface CustomerQueryParams extends PageParams {
+  customerType?: string
+  memberLevel?: string
+  keyword?: string
+}
+
+// 客户创建参数
+interface CustomerCreateParams {
+  customerNumber: string
+  firstName: string
+  lastName: string
+  phone: string
+  email?: string
+  idCard?: string
+  passport?: string
+  address?: string
+  gender?: 'MALE' | 'FEMALE' | 'OTHER'
+  birthDate?: string
+  nationality?: string
+  customerType?: 'REGULAR' | 'VIP' | 'CORPORATE'
+  address?: string
+}
+
+// 客户统计信息
+interface CustomerStatistics {
+  totalOrders: number
+  totalNights: number
+  totalSpent: number
+  averageSpent: number
+  lastVisitDate: string
+}
+```
+
+#### 11.2.5 财务相关类型
+```typescript
+// types/models/finance.ts
+
+// 收入记录
+interface RevenueRecord {
+  id: number
+  hotelId: number
+  orderId: number
+  customerId: number
+  roomId: number
+  revenueType: 'ROOM_REVENUE' | 'FOOD_REVENUE' | 'SERVICE_REVENUE' | 'OTHER_REVENUE'
+  description: string
+  amount: number
+  currency: string
+  transactionDate: string
+  paymentMethod: PaymentMethod
+  paymentReference: string
+  status: 'PENDING' | 'COMPLETED' | 'CANCELLED'
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 支出记录
+interface ExpenseRecord {
+  id: number
+  hotelId: number
+  employeeId: number
+  expenseType: 'SALARY' | 'RENT' | 'MAINTENANCE' | 'UTILITY' | 'SUPPLY' | 'OTHER'
+  description: string
+  amount: number
+  currency: string
+  expenseDate: string
+  paymentMethod: PaymentMethod
+  paymentReference: string
+  status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED'
+  approverId: number
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 收入查询参数
+interface RevenueQueryParams extends PageParams {
+  revenueType?: string
+  startDate?: string
+  endDate?: string
+  paymentMethod?: PaymentMethod
+}
+
+// 支出查询参数
+interface ExpenseQueryParams extends PageParams {
+  expenseType?: string
+  status?: string
+  startDate?: string
+  endDate?: string
+}
+
+// 财务报表
+interface FinancialReport {
+  id: number
+  hotelId: number
+  reportType: string
+  startDate: string
+  endDate: string
+  title: string
+  description: string
+  reportData: string
+  summary: string
+  totalRevenue: number
+  totalExpenses: number
+  netProfit: number
+  status: string
+  fileName: string
+  filePath: string
+  generatedBy: number
+  generatedAt: string
+  createdAt: string
+  updatedAt: string
+}
+```
+
+### 11.3 接口契约汇总
+
+#### 11.3.1 认证接口
+
+| 接口名称 | 方法 | 路径 | 描述 | 认证 |
+|---------|------|------|------|------|
+| 用户登录 | POST | /api/auth/login | 用户名密码登录 | 否 |
+| 用户登出 | POST | /api/auth/logout | 清除登录状态 | 是 |
+| 刷新Token | POST | /api/auth/refresh | 使用refreshToken刷新token | 是 |
+| 获取用户信息 | GET | /api/auth/info | 获取当前登录用户信息 | 是 |
+| 修改密码 | PUT | /api/auth/password | 修改当前用户密码 | 是 |
+
+**契约详情 - 用户登录:**
+
+**请求参数:**
+```typescript
+interface LoginRequest {
+  username: string  // 必填，用户名
+  password: string  // 必填，密码
+}
+```
+
+**成功响应:**
+```typescript
+interface LoginResponse {
+  token: string           // 访问token，有效期2小时
+  refreshToken: string    // 刷新token，有效期7天
+  expiresIn: number       // token过期时间（秒）
+  user: {
+    id: number
+    username: string
+    fullName: string
+    avatar: string
+    roles: string[]      // 角色列表
+    permissions: string[] // 权限列表
+  }
+}
+```
+
+**失败响应:**
+```typescript
+// 用户名或密码错误
+{
+  "success": false,
+  "code": 1001,
+  "message": "用户名或密码错误",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+#### 11.3.2 房间管理接口
+
+| 接口名称 | 方法 | 路径 | 描述 | 认证 |
+|---------|------|------|------|------|
+| 获取房间列表 | GET | /api/hotels/{hotelId}/rooms | 分页获取房间列表 | 是 |
+| 创建房间 | POST | /api/hotels/{hotelId}/rooms | 创建新房间 | 是 |
+| 获取房间详情 | GET | /api/rooms/{id} | 获取单个房间详情 | 是 |
+| 更新房间 | PUT | /api/rooms/{id} | 更新房间信息 | 是 |
+| 删除房间 | DELETE | /api/rooms/{id} | 删除房间 | 是 |
+| 更新房间状态 | PATCH | /api/rooms/{id}/status | 更新房间状态 | 是 |
+| 获取房态概览 | GET | /api/rooms/status/overview | 获取房态统计 | 是 |
+
+**契约详情 - 获取房间列表:**
+
+**路径参数:**
+```
+hotelId: number // 必填，酒店ID
+```
+
+**查询参数:**
+```typescript
+interface RoomListQuery {
+  page?: number           // 可选，页码，默认1
+  pageSize?: number       // 可选，每页数量，默认20
+  status?: 'VACANT' | 'OCCUPIED' | 'DIRTY' | 'MAINTENANCE'
+  roomTypeId?: number     // 可选，房型ID
+  floorId?: number       // 可选，楼层ID
+  keyword?: string       // 可选，房间号模糊查询
+}
+```
+
+**成功响应:**
+```typescript
+interface RoomListResponse {
+  list: Room[]
+  total: number
+  page: number
+  pageSize: number
+}
+```
+
+**失败响应:**
+```typescript
+// 酒店不存在
+{
+  "success": false,
+  "code": 404,
+  "message": "酒店不存在",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+**契约详情 - 更新房间状态:**
+
+**路径参数:**
+```
+id: number // 必填，房间ID
+```
+
+**请求体:**
+```typescript
+interface RoomStatusUpdateRequest {
+  status: 'VACANT' | 'OCCUPIED' | 'DIRTY' | 'MAINTENANCE' // 必填，新状态
+  notes?: string  // 可选，备注信息
+}
+```
+
+**成功响应:**
+```typescript
+interface Room {
+  id: number
+  roomNumber: string
+  status: string
+  // ... 其他字段
+}
+```
+
+**失败响应:**
+```typescript
+// 房间不存在
+{
+  "success": false,
+  "code": 3001,
+  "message": "房间不存在",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 房间已占用，无法更改状态
+{
+  "success": false,
+  "code": 3002,
+  "message": "房间已占用，无法更改状态",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+#### 11.3.3 订单管理接口
+
+| 接口名称 | 方法 | 路径 | 描述 | 认证 |
+|---------|------|------|------|------|
+| 获取订单列表 | GET | /api/hotels/{hotelId}/orders | 分页获取订单列表 | 是 |
+| 创建订单 | POST | /api/hotels/{hotelId}/orders | 创建新订单 | 是 |
+| 获取订单详情 | GET | /api/orders/{id} | 获取单个订单详情 | 是 |
+| 更新订单 | PUT | /api/orders/{id} | 更新订单信息 | 是 |
+| 取消订单 | DELETE | /api/orders/{id} | 取消订单 | 是 |
+| 办理入住 | PATCH | /api/orders/{id}/checkin | 办理入住 | 是 |
+| 办理退房 | PATCH | /api/orders/{id}/checkout | 办理退房 | 是 |
+| 确认订单 | PATCH | /api/orders/{id}/confirm | 确认订单 | 是 |
+
+**契约详情 - 创建订单:**
+
+**路径参数:**
+```
+hotelId: number // 必填，酒店ID
+```
+
+**请求体:**
+```typescript
+interface OrderCreateRequest {
+  customerId: number        // 必填，客户ID
+  orderType: 'ROOM' | 'SERVICE' | 'BOTH'  // 必填，订单类型
+  checkInDate: string      // 必填，入住日期，格式：YYYY-MM-DD
+  checkOutDate: string     // 必填，退房日期，格式：YYYY-MM-DD
+  expectedArrivalTime?: string  // 可选，预计到达时间，格式：HH:mm:ss
+  expectedDepartureTime?: string // 可选，预计离开时间，格式：HH:mm:ss
+  adultsCount: number      // 必填，成人数量
+  childrenCount: number    // 必填，儿童数量
+  specialRequests?: string  // 可选，特殊要求
+  rooms: Array<{          // 必填，房间列表
+    roomTypeId: number     // 必填，房型ID
+    quantity: number      // 必填，房间数量
+  }>
+}
+```
+
+**验证规则:**
+- `checkInDate` 必须 <= `checkOutDate`
+- `checkInDate` 必须是当前日期或未来日期
+- `adultsCount` 必须 >= 1
+- `rooms` 数组不能为空
+- 每个房间的 `quantity` 必须 >= 1
+
+**成功响应:**
+```typescript
+interface Order {
+  id: number
+  orderNumber: string  // 系统生成的订单号
+  hotelId: number
+  customerId: number
+  orderType: string
+  checkInDate: string
+  checkOutDate: string
+  adultsCount: number
+  childrenCount: number
+  specialRequests: string
+  orderStatus: string   // 初始状态为 'PENDING'
+  totalAmount: number   // 系统计算的总金额
+  paidAmount: number    // 已支付金额，初始为0
+  currency: string
+  createdAt: string
+  // ... 其他字段
+}
+```
+
+**失败响应:**
+```typescript
+// 客户不存在
+{
+  "success": false,
+  "code": 2002,
+  "message": "客户不存在",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 房间已预订
+{
+  "success": false,
+  "code": 3003,
+  "message": "所选房间在指定日期已被预订",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 日期格式错误
+{
+  "success": false,
+  "code": 400,
+  "message": "入住日期格式错误，请使用YYYY-MM-DD格式",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+**契约详情 - 办理入住:**
+
+**路径参数:**
+```
+id: number // 必填，订单ID
+```
+
+**请求体:**
+```typescript
+interface CheckInRequest {
+  roomIds: number[]     // 必填，分配的房间ID列表
+  depositAmount: number  // 必填，押金金额
+  notes?: string        // 可选，备注
+}
+```
+
+**前置条件:**
+- 订单状态必须是 `CONFIRMED`（已确认）
+- 分配的房间状态必须是 `VACANT`（空闲）
+- 押金金额必须 >= 0
+
+**成功响应:**
+```typescript
+interface Order {
+  id: number
+  orderNumber: string
+  orderStatus: 'CHECKED_IN'  // 状态变更为已入住
+  rooms: Array<{
+    id: number
+    roomId: number
+    room: Room
+  }>
+  // ... 其他字段
+}
+```
+
+**失败响应:**
+```typescript
+// 订单不存在
+{
+  "success": false,
+  "code": 4001,
+  "message": "订单不存在",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 订单状态不允许入住
+{
+  "success": false,
+  "code": 4003,
+  "message": "订单状态不允许入住，当前状态：CANCELLED",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 房间已被占用
+{
+  "success": false,
+  "code": 3002,
+  "message": "房间已被占用",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+#### 11.3.4 客户管理接口
+
+| 接口名称 | 方法 | 路径 | 描述 | 认证 |
+|---------|------|------|------|------|
+| 获取客户列表 | GET | /api/hotels/{hotelId}/customers | 分页获取客户列表 | 是 |
+| 创建客户 | POST | /api/hotels/{hotelId}/customers | 创建新客户 | 是 |
+| 获取客户详情 | GET | /api/customers/{id} | 获取单个客户详情 | 是 |
+| 更新客户 | PUT | /api/customers/{id} | 更新客户信息 | 是 |
+| 删除客户 | DELETE | /api/customers/{id} | 删除客户 | 是 |
+| 获取客户订单 | GET | /api/customers/{id}/orders | 获取客户订单历史 | 是 |
+| 获取客户统计 | GET | /api/customers/{id}/statistics | 获取客户统计信息 | 是 |
+
+**契约详情 - 创建客户:**
+
+**路径参数:**
+```
+hotelId: number // 必填，酒店ID
+```
+
+**请求体:**
+```typescript
+interface CustomerCreateRequest {
+  customerNumber: string  // 必填，客户编号
+  firstName: string       // 必填，名
+  lastName: string        // 必填，姓
+  phone: string          // 必填，手机号
+  email?: string         // 可选，邮箱
+  idCard?: string        // 可选，身份证号
+  passport?: string      // 可选，护照号
+  address?: string      // 可选，地址
+  gender?: 'MALE' | 'FEMALE' | 'OTHER'  // 可选，性别
+  birthDate?: string    // 可选，生日，格式：YYYY-MM-DD
+  nationality?: string  // 可选，国籍
+  customerType?: 'REGULAR' | 'VIP' | 'CORPORATE'  // 可选，客户类型，默认REGULAR
+}
+```
+
+**验证规则:**
+- `customerNumber` 在同一酒店内必须唯一
+- `phone` 必须符合手机号格式：`/^1[3-9]\d{9}$/`
+- `email` 如果提供，必须符合邮箱格式
+- `idCard` 如果提供，必须符合身份证号格式
+- `passport` 如果提供，长度必须在6-20字符之间
+
+**成功响应:**
+```typescript
+interface Customer {
+  id: number
+  hotelId: number
+  customerNumber: string
+  firstName: string
+  lastName: string
+  fullName: string  // 自动生成：firstName + lastName
+  phone: string
+  email: string
+  idCard: string
+  passport: string
+  address: string
+  gender: string
+  birthDate: string
+  nationality: string
+  customerType: string
+  memberLevel: string  // 默认：'普通会员'
+  totalSpent: number   // 默认：0
+  totalNights: number  // 默认：0
+  lastVisitedDate: string  // 默认：null
+  createdAt: string
+  updatedAt: string
+}
+```
+
+**失败响应:**
+```typescript
+// 客户编号已存在
+{
+  "success": false,
+  "code": 2001,
+  "message": "客户编号已存在",
+  "data": null,
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+
+// 手机号格式错误
+{
+  "success": false,
+  "code": 400,
+  "message": "手机号格式错误",
+  "data": {
+    "field": "phone",
+    "value": "13800138"
+  },
+  "timestamp": "2025-01-01T10:00:00Z"
+}
+```
+
+#### 11.3.5 财务管理接口
+
+| 接口名称 | 方法 | 路径 | 描述 | 认证 |
+|---------|------|------|------|------|
+| 获取收入列表 | GET | /api/hotels/{hotelId}/revenues | 分页获取收入记录 | 是 |
+| 创建收入 | POST | /api/hotels/{hotelId}/revenues | 创建收入记录 | 是 |
+| 获取支出列表 | GET | /api/hotels/{hotelId}/expenses | 分页获取支出记录 | 是 |
+| 创建支出 | POST | /api/hotels/{hotelId}/expenses | 创建支出记录 | 是 |
+| 审批支出 | PATCH | /api/expenses/{id}/approve | 审批支出 | 是 |
+| 生成报表 | POST | /api/hotels/{hotelId}/reports/generate | 生成财务报表 | 是 |
+
+### 11.4 错误处理契约
+
+#### 11.4.1 HTTP状态码
+
+| 状态码 | 说明 | 前端处理 |
+|--------|------|---------|
+| 200 | 请求成功 | 正常处理响应数据 |
+| 400 | 请求参数错误 | 展示错误信息，检查输入 |
+| 401 | 未授权 | 跳转登录页 |
+| 403 | 拒绝访问 | 提示权限不足 |
+| 404 | 资源不存在 | 提示资源不存在 |
+| 409 | 资源冲突 | 提示冲突原因 |
+| 500 | 服务器错误 | 提示系统错误，联系管理员 |
+
+#### 11.4.2 业务错误码
+
+| 错误码 | 错误描述 | 前端处理建议 |
+|--------|---------|-------------|
+| 1001 | 用户名或密码错误 | 提示"用户名或密码错误" |
+| 1002 | Token已过期 | 使用refreshToken刷新，失败则跳转登录 |
+| 1003 | Token无效 | 跳转登录页 |
+| 2001 | 客户已存在 | 提示"客户编号已存在，请更换" |
+| 2002 | 客户不存在 | 提示"客户不存在" |
+| 3001 | 房间不存在 | 提示"房间不存在" |
+| 3002 | 房间已占用 | 提示"房间已被占用" |
+| 3003 | 房间已预订 | 提示"房间已被预订" |
+| 4001 | 订单不存在 | 提示"订单不存在" |
+| 4002 | 订单已取消 | 提示"订单已取消，无法操作" |
+| 4003 | 订单状态不允许此操作 | 提示"订单当前状态不允许此操作" |
+| 5001 | 支出金额超出预算 | 提示"支出金额超出预算，请联系财务" |
+| 5002 | 支出已审批 | 提示"支出已审批，无法修改" |
+
+### 11.5 数据格式约定
+
+#### 11.5.1 日期时间格式
+
+| 字段类型 | 格式 | 示例 |
+|---------|------|------|
+| 日期 | YYYY-MM-DD | 2025-02-01 |
+| 时间 | HH:mm:ss | 14:30:00 |
+| 日期时间 | ISO 8601 | 2025-02-01T14:30:00Z |
+
+**前端处理:**
+- 所有日期输入使用 `el-date-picker` 组件
+- 日期格式化为中文格式：`2025年2月1日`
+- 时间格式化为24小时制：`14:30`
+
+#### 11.5.2 金额格式
+
+- 所有金额字段使用 `DECIMAL(10, 2)` 类型
+- 金额单位：人民币（CNY）
+- 前端显示：保留两位小数，千位分隔符
+- 示例：`1,234.56`
+
+#### 11.5.3 枚举值显示
+
+| 枚举值 | 中文显示 | 颜色标识 |
+|--------|---------|---------|
+| RoomStatus.VACANT | 空闲 | 绿色 |
+| RoomStatus.OCCUPIED | 入住中 | 蓝色 |
+| RoomStatus.DIRTY | 待清洁 | 橙色 |
+| RoomStatus.MAINTENANCE | 维修中 | 红色 |
+| OrderStatus.PENDING | 待确认 | 灰色 |
+| OrderStatus.CONFIRMED | 已确认 | 蓝色 |
+| OrderStatus.CHECKED_IN | 已入住 | 绿色 |
+| OrderStatus.CHECKED_OUT | 已退房 | 灰色 |
+| OrderStatus.CANCELLED | 已取消 | 红色 |
+
+### 11.6 接口变更流程
+
+#### 11.6.1 接口变更类型
+
+| 变更类型 | 描述 | 影响程度 |
+|---------|------|---------|
+| 新增接口 | 新增一个接口 | 低 |
+| 修改接口 | 修改已有接口的参数或响应 | 高 |
+| 废弃接口 | 废弃一个接口 | 高 |
+| 删除接口 | 删除一个接口 | 严重 |
+
+#### 11.6.2 接口变更流程
+
+```
+1. 提出变更需求
+   ↓
+2. 前后端评审影响范围
+   ↓
+3. 更新接口契约文档
+   ↓
+4. 后端实现变更
+   ↓
+5. 前端实现变更
+   ↓
+6. 联调测试
+   ↓
+7. 发布上线
+```
+
+#### 11.6.3 接口版本管理
+
+- 主版本号：不兼容的API修改
+- 次版本号：向下兼容的功能性新增
+- 修订号：向下兼容的问题修正
+
+**版本号示例：** `v1.0.0`
+
+**路径示例：**
+- `/api/v1/rooms` (v1版本)
+- `/api/v2/rooms` (v2版本)
+
+---
+
+## 12. 设计决策总结
+
+1. **微服务架构**: 选择微服务而非单体架构，提高系统的可扩展性和可维护性
+2. **前后端分离**: 采用前后端分离架构，提高开发效率和用户体验
+3. **数据一致性**: 在微服务间通过最终一致性保证数据一致性
+4. **API优先**: 设计API优先，便于前端、移动端等多端接入
+5. **安全第一**: 从设计之初就考虑安全性，避免后期安全漏洞
+6. **性能优化**: 在设计阶段就考虑性能优化，避免后期重构
+7. **可观测性**: 从设计阶段就考虑监控和日志，便于运维和故障排查
+8. **Vue 3 + TypeScript**: 选择Vue 3作为前端框架，配合TypeScript提高代码质量和可维护性
+9. **Element Plus**: 使用Element Plus作为UI组件库，快速构建企业级界面
+10. **Pinia状态管理**: 使用Pinia进行状态管理，简化复杂的数据流
+11. **Windows 10+ 完全支持**: 项目设计充分考虑Windows 10及以上系统的兼容性，提供原生部署、Docker Desktop部署、WSL2部署三种方案
+12. **跨平台技术选型**: 所有技术栈（Java、Node.js、MySQL、Redis等）均提供Windows版本或支持Windows运行环境
+13. **一键启动脚本**: 提供Windows批处理脚本，快速启动/停止所有服务，简化部署流程
+14. **Docker Desktop支持**: 利用Docker Desktop for Windows实现容器化部署，保证开发、测试、生产环境一致性
+15. **WSL2集成**: 支持WSL2部署，在Windows上获得原生Linux开发体验

@@ -1,0 +1,1 @@
+import{d as o}from"./dayjs.min-CrbHBco8.js";const a=(r,t="YYYY-MM-DD")=>r?o(r).format(t):"-",e=(r,t="YYYY-MM-DD HH:mm:ss")=>r?o(r).format(t):"-",m=(r,t=0)=>r==null?"-":r.toLocaleString("zh-CN",{minimumFractionDigits:t,maximumFractionDigits:t}),i=r=>r?r.length===18?r.replace(/(\d{6})(\d{8})(\d{4})/,"$1********$3"):r:"-";export{a,e as b,i as c,m as f};
